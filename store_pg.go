@@ -3,6 +3,7 @@ package main
 import (
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
@@ -35,7 +36,17 @@ CREATE TABLE IF NOT EXISTS madar.staff (
   active     BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
-ALTER TABLE madar.staff ADD COLUMN IF NOT EXISTS code_digest TEXT NOT NULL DEFAULT '';
+ALTER TABLE madar.staff ADD COLUMN IF NOT EXISTS username TEXT NOT NULL DEFAULT '';
+ALTER TABLE madar.staff ADD COLUMN IF NOT EXISTS pass_hash TEXT NOT NULL DEFAULT '';
+ALTER TABLE madar.staff DROP COLUMN IF EXISTS code_digest;
+CREATE UNIQUE INDEX IF NOT EXISTS madar_staff_username ON madar.staff (lower(username)) WHERE username <> '';
+CREATE TABLE IF NOT EXISTS madar.emp_sessions (
+  token_hash TEXT PRIMARY KEY,
+  staff_id   TEXT NOT NULL REFERENCES madar.staff(id) ON DELETE CASCADE,
+  expires_at TIMESTAMPTZ NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS madar_emp_sessions_staff ON madar.emp_sessions(staff_id);
 CREATE TABLE IF NOT EXISTS madar.records (
   id         TEXT PRIMARY KEY,
   staff_id   TEXT NOT NULL REFERENCES madar.staff(id) ON DELETE CASCADE,
@@ -161,13 +172,13 @@ func (s *pgStore) PruneSessions(now time.Time) error {
 
 func scanStaff(sc interface{ Scan(...any) error }) (Staff, error) {
 	var st Staff
-	err := sc.Scan(&st.ID, &st.Name, &st.Phone, &st.Active, &st.CreatedAt, &st.CodeDigest)
-	st.HasCode = st.CodeDigest != ""
+	err := sc.Scan(&st.ID, &st.Name, &st.Phone, &st.Username, &st.Active, &st.CreatedAt, &st.PassHash)
+	st.HasPassword = st.PassHash != ""
 	return st, err
 }
 
 func (s *pgStore) ListStaff() ([]Staff, error) {
-	rows, err := s.db.Query(`SELECT id, name, phone, active, created_at, code_digest FROM madar.staff ORDER BY created_at`)
+	rows, err := s.db.Query(`SELECT id, name, phone, username, active, created_at, pass_hash FROM madar.staff ORDER BY created_at`)
 	if err != nil {
 		return nil, err
 	}
@@ -184,7 +195,7 @@ func (s *pgStore) ListStaff() ([]Staff, error) {
 }
 
 func (s *pgStore) StaffByID(id string) (Staff, error) {
-	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, active, created_at, code_digest FROM madar.staff WHERE id = $1`, id))
+	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, username, active, created_at, pass_hash FROM madar.staff WHERE id = $1`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Staff{}, errNotFound
 	}
@@ -192,13 +203,13 @@ func (s *pgStore) StaffByID(id string) (Staff, error) {
 }
 
 func (s *pgStore) CreateStaff(st Staff) (Staff, error) {
-	_, err := s.db.Exec(`INSERT INTO madar.staff (id, name, phone, active, created_at, code_digest) VALUES ($1,$2,$3,$4,$5,$6)`,
-		st.ID, st.Name, st.Phone, st.Active, st.CreatedAt, st.CodeDigest)
+	_, err := s.db.Exec(`INSERT INTO madar.staff (id, name, phone, username, active, created_at, pass_hash) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+		st.ID, st.Name, st.Phone, st.Username, st.Active, st.CreatedAt, st.PassHash)
 	return st, err
 }
 
-func (s *pgStore) UpdateStaff(id, name, phone string, active bool) (Staff, error) {
-	res, err := s.db.Exec(`UPDATE madar.staff SET name=$2, phone=$3, active=$4 WHERE id=$1`, id, name, phone, active)
+func (s *pgStore) UpdateStaff(id, name, phone, username string, active bool) (Staff, error) {
+	res, err := s.db.Exec(`UPDATE madar.staff SET name=$2, phone=$3, username=$4, active=$5 WHERE id=$1`, id, name, phone, username, active)
 	if err != nil {
 		return Staff{}, err
 	}
@@ -208,9 +219,9 @@ func (s *pgStore) UpdateStaff(id, name, phone string, active bool) (Staff, error
 	return s.StaffByID(id)
 }
 
-// SetStaffCode stores a new digest for one employee's personal code.
-func (s *pgStore) SetStaffCode(id, digest string) error {
-	res, err := s.db.Exec(`UPDATE madar.staff SET code_digest=$2 WHERE id=$1`, id, digest)
+// SetStaffPassword stores a new password hash for one employee.
+func (s *pgStore) SetStaffPassword(id, hash string) error {
+	res, err := s.db.Exec(`UPDATE madar.staff SET pass_hash=$2 WHERE id=$1`, id, hash)
 	if err != nil {
 		return err
 	}
@@ -220,17 +231,38 @@ func (s *pgStore) SetStaffCode(id, digest string) error {
 	return nil
 }
 
-// StaffByCodeDigest is how a code is kept unique: the digest is deterministic,
-// so two employees with the same code would collide here.
-func (s *pgStore) StaffByCodeDigest(digest string) (Staff, error) {
-	if digest == "" {
+// StaffByUsername finds the employee by his login name, ignoring case.
+func (s *pgStore) StaffByUsername(username string) (Staff, error) {
+	if strings.TrimSpace(username) == "" {
 		return Staff{}, errNotFound
 	}
-	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, active, created_at, code_digest FROM madar.staff WHERE code_digest = $1`, digest))
+	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, username, active, created_at, pass_hash FROM madar.staff WHERE lower(username) = lower($1)`, strings.TrimSpace(username)))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Staff{}, errNotFound
 	}
 	return st, err
+}
+
+func (s *pgStore) CreateEmpSession(x EmpSession) error {
+	_, err := s.db.Exec(`INSERT INTO madar.emp_sessions (token_hash, staff_id, expires_at) VALUES ($1,$2,$3)`,
+		x.TokenHash, x.StaffID, x.ExpiresAt)
+	return err
+}
+
+func (s *pgStore) EmpSessionStaff(tokenHash string, now time.Time) (Staff, error) {
+	st, err := scanStaff(s.db.QueryRow(`
+		SELECT s.id, s.name, s.phone, s.username, s.active, s.created_at, s.pass_hash
+		FROM madar.emp_sessions e JOIN madar.staff s ON s.id = e.staff_id
+		WHERE e.token_hash = $1 AND e.expires_at > $2 AND s.active`, tokenHash, now))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Staff{}, errNotFound
+	}
+	return st, err
+}
+
+func (s *pgStore) DeleteEmpSession(tokenHash string) error {
+	_, err := s.db.Exec(`DELETE FROM madar.emp_sessions WHERE token_hash = $1`, tokenHash)
+	return err
 }
 
 func (s *pgStore) DeleteStaff(id string) error {

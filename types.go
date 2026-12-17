@@ -24,14 +24,20 @@ type Staff struct {
 	ID        string    `json:"id"`
 	Name      string    `json:"name"`
 	Phone     string    `json:"phone"`
+	Username  string    `json:"username"`
 	Active    bool      `json:"active"`
 	CreatedAt time.Time `json:"createdAt"`
-	// CodeDigest is HMAC-SHA256 of the employee's personal code under a secret
-	// that only lives in the server's environment. The code itself is never
-	// stored, and the digest never leaves the server.
-	CodeDigest string `json:"codeDigest,omitempty"`
-	// HasCode is only for the manager's screen: whether a code is set.
-	HasCode bool `json:"hasCode"`
+	// PassHash is the employee's password, hashed with a salt. It never leaves
+	// the server; the manager's screen only sees HasPassword.
+	PassHash    string `json:"passHash,omitempty"`
+	HasPassword bool   `json:"hasPassword"`
+}
+
+// EmpSession is one signed-in employee's session on one phone.
+type EmpSession struct {
+	TokenHash string
+	StaffID   string
+	ExpiresAt time.Time
 }
 
 // Settings is the company location every mark is measured against. Until the
@@ -66,8 +72,8 @@ type Record struct {
 
 // public is the employee as the browser may see him: never the code digest.
 func (s Staff) public() Staff {
-	s.HasCode = s.CodeDigest != ""
-	s.CodeDigest = ""
+	s.HasPassword = s.PassHash != ""
+	s.PassHash = ""
 	return s
 }
 
@@ -91,10 +97,14 @@ type Store interface {
 	ListStaff() ([]Staff, error)
 	StaffByID(id string) (Staff, error)
 	CreateStaff(s Staff) (Staff, error)
-	UpdateStaff(id, name, phone string, active bool) (Staff, error)
-	SetStaffCode(id, digest string) error
-	StaffByCodeDigest(digest string) (Staff, error)
+	UpdateStaff(id, name, phone, username string, active bool) (Staff, error)
+	SetStaffPassword(id, hash string) error
+	StaffByUsername(username string) (Staff, error)
 	DeleteStaff(id string) error
+
+	CreateEmpSession(x EmpSession) error
+	EmpSessionStaff(tokenHash string, now time.Time) (Staff, error)
+	DeleteEmpSession(tokenHash string) error
 
 	RecordsDay(day string) ([]Record, error)
 	RecordsMonth(month string) ([]Record, error)

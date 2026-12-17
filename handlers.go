@@ -1,11 +1,8 @@
 package main
 
 import (
-	"crypto/hmac"
 	"crypto/rand"
-	"crypto/sha256"
 	"crypto/subtle"
-	"encoding/hex"
 	"errors"
 	"math"
 	"net"
@@ -70,56 +67,6 @@ func digitsOf(s string) string {
 		}
 	}
 	return b.String()
-}
-
-// digestCode is the only form of an employee's code the server keeps: an
-// HMAC under a secret that lives in the environment, so the database alone
-// cannot be used to guess a short code.
-func (a *app) digestCode(code string) string {
-	mac := hmac.New(sha256.New, a.codeKey)
-	mac.Write([]byte(strings.TrimSpace(code)))
-	return hex.EncodeToString(mac.Sum(nil))
-}
-
-func (a *app) codeMatches(st Staff, code string) bool {
-	if st.CodeDigest == "" {
-		return false
-	}
-	want, err1 := hex.DecodeString(st.CodeDigest)
-	got, err2 := hex.DecodeString(a.digestCode(code))
-	if err1 != nil || err2 != nil {
-		return false
-	}
-	return hmac.Equal(want, got)
-}
-
-// randomCode is six digits, the kind of thing that can be read out loud once
-// and typed on a phone.
-func randomCode() string {
-	b := make([]byte, 6)
-	if _, err := rand.Read(b); err != nil {
-		panic(err)
-	}
-	out := make([]byte, 6)
-	for i, x := range b {
-		out[i] = '0' + x%10
-	}
-	return string(out)
-}
-
-// newCode makes a code nobody else on the list has, and returns it with its
-// digest. The plain code is handed back to the manager once and never stored.
-func (a *app) newCode() (string, string, error) {
-	for i := 0; i < 30; i++ {
-		code := randomCode()
-		d := a.digestCode(code)
-		if _, err := a.store.StaffByCodeDigest(d); errors.Is(err, errNotFound) {
-			return code, d, nil
-		} else if err != nil {
-			return "", "", err
-		}
-	}
-	return "", "", errors.New("no free code")
 }
 
 func validDay(d string) bool {
@@ -202,22 +149,24 @@ type attPeople struct {
 // attTimes is what the open screen may see about a day: nothing. The hours and
 // the places are the manager's business.
 type stateOut struct {
-	Today      string      `json:"today"`
-	Day        string      `json:"day"`
-	Month      string      `json:"month"`
-	IsManager  bool        `json:"isManager"`
-	NeedsSetup bool        `json:"needsSetup"`
-	People     []attPeople `json:"people"`
-	Me         any         `json:"me"`
-	Counts     any         `json:"counts,omitempty"`
-	Staff      any         `json:"staff,omitempty"`
-	DayRecords any         `json:"dayRecords,omitempty"`
-	MonthRecs  any         `json:"monthRecords,omitempty"`
-	Settings   any         `json:"settings,omitempty"`
+	Today      string `json:"today"`
+	Day        string `json:"day"`
+	Month      string `json:"month"`
+	IsManager  bool   `json:"isManager"`
+	IsEmployee bool   `json:"isEmployee"`
+	NeedsSetup bool   `json:"needsSetup"`
+	Me         any    `json:"me"`
+	MyToday    any    `json:"myToday"`
+	Counts     any    `json:"counts,omitempty"`
+	Staff      any    `json:"staff,omitempty"`
+	DayRecords any    `json:"dayRecords,omitempty"`
+	MonthRecs  any    `json:"monthRecords,omitempty"`
+	Settings   any    `json:"settings,omitempty"`
 }
 
 func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 	me, signedIn := a.currentManager(r)
+	emp, isEmployee := a.currentEmployee(r)
 
 	day := r.URL.Query().Get("day")
 	if !validDay(day) {
@@ -228,20 +177,6 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 		month = day[:7]
 	}
 
-	all, err := a.store.ListStaff()
-	if err != nil {
-		fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
-		return
-	}
-	people := []attPeople{}
-	active := 0
-	for _, s := range all {
-		if !s.Active {
-			continue
-		}
-		people = append(people, attPeople{ID: s.ID, Name: s.Name})
-		active++
-	}
 	n, err := a.store.ManagerCount()
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
@@ -253,14 +188,41 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 		Day:        day,
 		Month:      month,
 		IsManager:  signedIn,
+		IsEmployee: isEmployee && !signedIn,
 		NeedsSetup: n == 0,
-		People:     people,
-	}
-	if signedIn {
-		out.Me = map[string]any{"id": me.ID, "name": me.Name, "email": me.Email}
 	}
 
 	if signedIn {
+		out.Me = map[string]any{"id": me.ID, "name": me.Name, "email": me.Email}
+	} else if isEmployee {
+		out.Me = map[string]any{"id": emp.ID, "name": emp.Name}
+		records, err := a.store.RecordsDay(a.today())
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
+			return
+		}
+		for _, rec := range records {
+			if rec.StaffID == emp.ID {
+				out.MyToday = rec
+				break
+			}
+		}
+	}
+
+	if signedIn {
+		all, err := a.store.ListStaff()
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
+			return
+		}
+		active := 0
+		safe := make([]Staff, 0, len(all))
+		for _, st := range all {
+			if st.Active {
+				active++
+			}
+			safe = append(safe, st.public())
+		}
 		records, err := a.store.RecordsDay(day)
 		if err != nil {
 			fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
@@ -283,10 +245,6 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		out.Counts = map[string]int{"present": present, "absent": active - present, "total": active}
-		safe := make([]Staff, 0, len(all))
-		for _, st := range all {
-			safe = append(safe, st.public())
-		}
 		out.Staff = safe
 		out.DayRecords = records
 		out.MonthRecs = monthRecords
@@ -450,74 +408,95 @@ func (a *app) handleManagerUpdate(w http.ResponseWriter, r *http.Request) {
 // his phone. The screen is open, so it is rate limited per address, and a name
 // that is already on the list comes back with the employee that is there
 // instead of a second copy of the same person.
-func (a *app) handleJoin(w http.ResponseWriter, r *http.Request) {
-	key := "join:" + probeKey(r)
-	if !a.attRL.allow(key) {
-		w.Header().Set("Retry-After", "600")
-		fail(w, http.StatusTooManyRequests, "محاولات كتير من نفس الجهاز، استنى شوية وجرّب تاني")
+/* ------------------------------ employee sign-in ------------------------------ */
+
+const empCookie = "madar_emp"
+
+func (a *app) setEmpSession(w http.ResponseWriter, staffID string) error {
+	tok := newToken()
+	if err := a.store.CreateEmpSession(EmpSession{TokenHash: tokenHash(tok), StaffID: staffID, ExpiresAt: time.Now().Add(sessionTTL)}); err != nil {
+		return err
+	}
+	http.SetCookie(w, &http.Cookie{
+		Name:     empCookie,
+		Value:    tok,
+		Path:     "/",
+		HttpOnly: true,
+		SameSite: http.SameSiteLaxMode,
+		Secure:   a.secure,
+		MaxAge:   int(sessionTTL.Seconds()),
+	})
+	return nil
+}
+
+// currentEmployee is the employee signed in on this phone, if any. The row is
+// read on every request, so stopping an employee cuts him off at once.
+func (a *app) currentEmployee(r *http.Request) (Staff, bool) {
+	c, err := r.Cookie(empCookie)
+	if err != nil || c.Value == "" {
+		return Staff{}, false
+	}
+	st, err := a.store.EmpSessionStaff(tokenHash(c.Value), time.Now())
+	if err != nil {
+		return Staff{}, false
+	}
+	return st, true
+}
+
+// handleEmpLogin signs one employee in with the name and password the manager
+// gave him. The session stays on his phone, so he types them once.
+func (a *app) handleEmpLogin(w http.ResponseWriter, r *http.Request) {
+	key := "emplogin:" + probeKey(r)
+	if !a.loginRL.allow(key) {
+		fail(w, http.StatusTooManyRequests, "محاولات دخول كتير، استنى شوية وجرّب تاني")
 		return
 	}
 	var in struct {
-		Name  string `json:"name"`
-		Phone string `json:"phone"`
-		Code  string `json:"code"`
+		Username string `json:"username"`
+		Password string `json:"password"`
 	}
 	if !decode(w, r, &in) {
 		return
 	}
-	name := strings.Join(strings.Fields(in.Name), " ")
-	if utf8.RuneCountInString(name) < 3 {
-		fail(w, http.StatusBadRequest, "اكتب اسمك زي ما هو عند المدير")
+	st, err := a.store.StaffByUsername(strings.TrimSpace(in.Username))
+	if err != nil || !verifyPassword(in.Password, st.PassHash) {
+		a.loginRL.fail(key)
+		fail(w, http.StatusUnauthorized, "اسم الدخول أو كلمة المرور مش صح")
 		return
 	}
-	code := digitsOf(in.Code)
-	if code == "" {
-		fail(w, http.StatusBadRequest, "اكتب الكود الشخصي اللي المدير اداه لك")
+	if !st.Active {
+		a.loginRL.fail(key)
+		fail(w, http.StatusForbidden, "حسابك موقوف، راجع المدير")
 		return
 	}
-	all, err := a.store.ListStaff()
-	if err != nil {
-		fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
+	a.loginRL.clear(key)
+	if err := a.setEmpSession(w, st.ID); err != nil {
+		fail(w, http.StatusInternalServerError, "تعذّر بدء الجلسة")
 		return
 	}
-	var found Staff
-	ok := false
-	for _, st := range all {
-		if st.Active && normName(st.Name) == normName(name) {
-			found, ok = st, true
-			break
-		}
+	writeJSON(w, http.StatusOK, map[string]any{"id": st.ID, "name": st.Name})
+}
+
+func (a *app) handleEmpLogout(w http.ResponseWriter, r *http.Request) {
+	if c, err := r.Cookie(empCookie); err == nil && c.Value != "" {
+		_ = a.store.DeleteEmpSession(tokenHash(c.Value))
 	}
-	if !ok {
-		fail(w, http.StatusNotFound, "الاسم ده مش في القائمة، اطلب من المدير يضيفك الأول")
-		return
-	}
-	if found.CodeDigest == "" {
-		fail(w, http.StatusBadRequest, "اسمك لسه من غير كود، اطلب من المدير يعمل لك كود")
-		return
-	}
-	if !a.codeMatches(found, code) {
-		a.attRL.fail(key)
-		fail(w, http.StatusForbidden, "الكود مش صح، راجع المدير")
-		return
-	}
-	phone := digitsOf(in.Phone)
-	if found.Phone != "" && phone != "" && phone != found.Phone {
-		a.attRL.fail(key)
-		fail(w, http.StatusForbidden, "رقم الموبايل مش زي اللي عند المدير")
-		return
-	}
-	a.attRL.clear(key)
-	writeJSON(w, http.StatusOK, map[string]any{"id": found.ID, "name": found.Name})
+	http.SetCookie(w, &http.Cookie{Name: empCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
 // handleMark stores «حاضر» or «انصراف» with the place the phone sent. The
 // screen is open, so the marks are rate limited per address; a second mark of
 // the same kind that day is refused with the mark that is already stored.
-func (a *app) handleMark(w http.ResponseWriter, r *http.Request) {
+func (a *app) handleCheck(w http.ResponseWriter, r *http.Request) {
 	kind := r.PathValue("kind")
 	if kind != "in" && kind != "out" {
 		fail(w, http.StatusBadRequest, "نوع التسجيل غير معروف")
+		return
+	}
+	staff, ok := a.currentEmployee(r)
+	if !ok {
+		fail(w, http.StatusUnauthorized, "لازم تدخل باسمك وكلمة المرور الأول")
 		return
 	}
 	key := probeKey(r)
@@ -527,10 +506,9 @@ func (a *app) handleMark(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Lat  *float64 `json:"lat"`
-		Lon  *float64 `json:"lon"`
-		Acc  float64  `json:"acc"`
-		Code string   `json:"code"`
+		Lat *float64 `json:"lat"`
+		Lon *float64 `json:"lon"`
+		Acc float64  `json:"acc"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -546,30 +524,6 @@ func (a *app) handleMark(w http.ResponseWriter, r *http.Request) {
 	}
 	if in.Acc < 0 || in.Acc > 100000 {
 		in.Acc = 0
-	}
-	staff, err := a.store.StaffByID(r.PathValue("id"))
-	if errors.Is(err, errNotFound) {
-		fail(w, http.StatusNotFound, "الاسم مش موجود في القائمة، سجّل اسمك الأول")
-		return
-	}
-	if err != nil {
-		fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
-		return
-	}
-	if !staff.Active {
-		fail(w, http.StatusBadRequest, "الاسم ده موقوف، راجع المدير")
-		return
-	}
-	// الكود الشخصي بيتأكد في كل تسجيل، مش أول مرة بس: جهاز تاني مش هيعرف يسجل
-	// باسمه من غير الكود.
-	if staff.CodeDigest == "" {
-		fail(w, http.StatusForbidden, "اسمك لسه من غير كود، اطلب من المدير يعمل لك كود")
-		return
-	}
-	if !a.codeMatches(staff, digitsOf(in.Code)) {
-		a.attRL.fail(key)
-		fail(w, http.StatusForbidden, "الكود مش صح، راجع المدير")
-		return
 	}
 	a.attRL.fail(key)
 	if markCount.Add(1)%512 == 0 {
@@ -614,22 +568,40 @@ func (a *app) handleMark(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, rec)
 }
 
+// handleStaffCreate adds one employee with the name and password the manager
+// chooses. The manager is the only one who can make or change them.
 func (a *app) handleStaffCreate(w http.ResponseWriter, r *http.Request) {
 	if _, ok := a.requireManager(w, r); !ok {
 		return
 	}
 	var in struct {
-		Name  string `json:"name"`
-		Phone string `json:"phone"`
-		Code  string `json:"code"`
+		Name     string `json:"name"`
+		Phone    string `json:"phone"`
+		Username string `json:"username"`
+		Password string `json:"password"`
 	}
 	if !decode(w, r, &in) {
 		return
 	}
 	name := strings.Join(strings.Fields(in.Name), " ")
-	phone := digitsOf(in.Phone)
 	if utf8.RuneCountInString(name) < 3 {
 		fail(w, http.StatusBadRequest, "اكتب اسم الموظف الكامل")
+		return
+	}
+	username, errMsg := cleanUsername(in.Username)
+	if errMsg != "" {
+		fail(w, http.StatusBadRequest, errMsg)
+		return
+	}
+	if len(strings.TrimSpace(in.Password)) < 6 {
+		fail(w, http.StatusBadRequest, "كلمة المرور ٦ حروف أو أرقام على الأقل")
+		return
+	}
+	if _, err := a.store.StaffByUsername(username); err == nil {
+		fail(w, http.StatusConflict, "اسم الدخول ده مستخدم بالفعل، اختار غيره")
+		return
+	} else if !errors.Is(err, errNotFound) {
+		fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
 		return
 	}
 	existing, err := a.store.ListStaff()
@@ -643,42 +615,39 @@ func (a *app) handleStaffCreate(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// الكود الشخصي: المدير يقدر يكتبه بنفسه (٤ لـ ٨ أرقام)، وإلا السيرفر بيعمل
-	// واحد. الكود بيظهر في الرد مرة واحدة بس، والمحفوظ هو بصمته.
-	code := digitsOf(in.Code)
-	if code != "" && (len(code) < 4 || len(code) > 8) {
-		fail(w, http.StatusBadRequest, "الكود من ٤ لـ ٨ أرقام")
-		return
-	}
-	digest := ""
-	if code != "" {
-		digest = a.digestCode(code)
-		if _, err := a.store.StaffByCodeDigest(digest); err == nil {
-			fail(w, http.StatusConflict, "الكود ده مستخدم لموظف تاني، اختار كود غيره")
-			return
-		} else if !errors.Is(err, errNotFound) {
-			fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
-			return
-		}
-	} else {
-		code, digest, err = a.newCode()
-		if err != nil {
-			fail(w, http.StatusInternalServerError, "تعذّر توليد الكود، جرّب تاني")
-			return
-		}
-	}
-	saved, err := a.store.CreateStaff(Staff{ID: newID(), Name: name, Phone: phone, Active: true, CreatedAt: time.Now(), CodeDigest: digest})
+	saved, err := a.store.CreateStaff(Staff{
+		ID: newID(), Name: name, Phone: digitsOf(in.Phone), Username: username,
+		Active: true, CreatedAt: time.Now(), PassHash: hashPassword(in.Password),
+	})
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "تعذّر حفظ الموظف")
 		return
 	}
-	saved.HasCode = true
-	writeJSON(w, http.StatusOK, map[string]any{"staff": saved.public(), "code": code})
+	writeJSON(w, http.StatusOK, saved.public())
 }
 
-// handleStaffCode sets a new personal code for one employee, and answers with
-// the plain code once so the manager can write it down or print it.
-func (a *app) handleStaffCode(w http.ResponseWriter, r *http.Request) {
+// cleanUsername is the shape a login name has to take: no spaces, at least
+// three characters, letters, digits, dot, dash or underscore.
+func cleanUsername(raw string) (string, string) {
+	u := strings.ToLower(strings.TrimSpace(raw))
+	if utf8.RuneCountInString(u) < 3 {
+		return "", "اسم الدخول ٣ حروف على الأقل"
+	}
+	if utf8.RuneCountInString(u) > 32 {
+		return "", "اسم الدخول طويل أوي"
+	}
+	for _, r := range u {
+		ok := (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '.' || r == '_' || r == '-'
+		if !ok {
+			return "", "اسم الدخول بحروف إنجليزي وأرقام ونقطة أو شرطة بس (من غير مسافات)"
+		}
+	}
+	return u, ""
+}
+
+// handleStaffPassword sets a new password for one employee. Empty means the
+// server makes one and answers with it once, so the manager can hand it over.
+func (a *app) handleStaffPassword(w http.ResponseWriter, r *http.Request) {
 	if _, ok := a.requireManager(w, r); !ok {
 		return
 	}
@@ -692,33 +661,35 @@ func (a *app) handleStaffCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Code string `json:"code"`
+		Password string `json:"password"`
 	}
 	_ = decode(w, r, &in)
-	code := digitsOf(in.Code)
-	if code != "" && (len(code) < 4 || len(code) > 8) {
-		fail(w, http.StatusBadRequest, "الكود من ٤ لـ ٨ أرقام")
+	pw := strings.TrimSpace(in.Password)
+	if pw == "" {
+		pw = newPassword()
+	} else if len(pw) < 6 {
+		fail(w, http.StatusBadRequest, "كلمة المرور ٦ حروف أو أرقام على الأقل")
 		return
 	}
-	digest := ""
-	if code != "" {
-		digest = a.digestCode(code)
-		if other, err := a.store.StaffByCodeDigest(digest); err == nil && other.ID != staff.ID {
-			fail(w, http.StatusConflict, "الكود ده مستخدم لموظف تاني، اختار كود غيره")
-			return
-		}
-	} else {
-		code, digest, err = a.newCode()
-		if err != nil {
-			fail(w, http.StatusInternalServerError, "تعذّر توليد الكود، جرّب تاني")
-			return
-		}
-	}
-	if err := a.store.SetStaffCode(staff.ID, digest); err != nil {
-		fail(w, http.StatusInternalServerError, "تعذّر حفظ الكود")
+	if err := a.store.SetStaffPassword(staff.ID, hashPassword(pw)); err != nil {
+		fail(w, http.StatusInternalServerError, "تعذّر حفظ كلمة المرور")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": staff.ID, "name": staff.Name, "code": code})
+	writeJSON(w, http.StatusOK, map[string]any{"id": staff.ID, "name": staff.Name, "password": pw})
+}
+
+// newPassword is a short password that is easy to read over the phone.
+func newPassword() string {
+	const letters = "abcdefghjkmnpqrstuvwxyz23456789"
+	b := make([]byte, 8)
+	if _, err := rand.Read(b); err != nil {
+		panic(err)
+	}
+	out := make([]byte, 8)
+	for i, x := range b {
+		out[i] = letters[int(x)%len(letters)]
+	}
+	return string(out)
 }
 
 func (a *app) handleStaffUpdate(w http.ResponseWriter, r *http.Request) {
@@ -726,9 +697,11 @@ func (a *app) handleStaffUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Name   string `json:"name"`
-		Phone  string `json:"phone"`
-		Active *bool  `json:"active"`
+		Name     string `json:"name"`
+		Phone    string `json:"phone"`
+		Username string `json:"username"`
+		Password string `json:"password"`
+		Active   *bool  `json:"active"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -747,11 +720,20 @@ func (a *app) handleStaffUpdate(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "اكتب اسم الموظف الكامل")
 		return
 	}
+	username, errMsg := cleanUsername(in.Username)
+	if errMsg != "" {
+		fail(w, http.StatusBadRequest, errMsg)
+		return
+	}
+	if other, err := a.store.StaffByUsername(username); err == nil && other.ID != cur.ID {
+		fail(w, http.StatusConflict, "اسم الدخول ده مستخدم بالفعل، اختار غيره")
+		return
+	}
 	active := cur.Active
 	if in.Active != nil {
 		active = *in.Active
 	}
-	saved, err := a.store.UpdateStaff(cur.ID, name, digitsOf(in.Phone), active)
+	saved, err := a.store.UpdateStaff(cur.ID, name, digitsOf(in.Phone), username, active)
 	if errors.Is(err, errNotFound) {
 		fail(w, http.StatusNotFound, "الموظف غير موجود")
 		return
@@ -759,6 +741,17 @@ func (a *app) handleStaffUpdate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "تعذّر حفظ التعديل")
 		return
+	}
+	if pw := strings.TrimSpace(in.Password); pw != "" {
+		if len(pw) < 6 {
+			fail(w, http.StatusBadRequest, "كلمة المرور ٦ حروف أو أرقام على الأقل")
+			return
+		}
+		if err := a.store.SetStaffPassword(saved.ID, hashPassword(pw)); err != nil {
+			fail(w, http.StatusInternalServerError, "تعذّر حفظ كلمة المرور")
+			return
+		}
+		saved.PassHash = "x"
 	}
 	writeJSON(w, http.StatusOK, saved.public())
 }

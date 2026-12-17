@@ -35,34 +35,37 @@
 
 <!-- ============ the employee screen ============ -->
 <main id="screen-checkin" class="wrap">
-  <section class="card punch-card">
-    <label for="who">اختار اسمك</label>
-    <select id="who" class="big-select"></select>
-    <div id="codeWrap" hidden>
-      <label for="codeInput">الكود الشخصي</label>
-      <input id="codeInput" class="code-input" type="text" inputmode="numeric" autocomplete="off"
-             maxlength="8" placeholder="••••" aria-describedby="codeHint">
-      <p class="hint" id="codeHint">الكود اللي المدير اداه لك. بيتطلب أول مرة على كل موبايل، وبعدها بيتحفظ هنا.</p>
+  <section class="card punch-card" id="empLoginCard" hidden>
+    <h2 class="card-title">دخول الموظف</h2>
+    <p class="hint">اكتب اسم الدخول وكلمة المرور اللي المدير اداهم لك. هتفضل داخل على الموبايل ده، مش هتكتبهم كل مرة.</p>
+    <div class="field">
+      <label for="eUser">اسم الدخول</label>
+      <input id="eUser" dir="ltr" autocomplete="username" placeholder="مثال: ahmed">
     </div>
+    <div class="field">
+      <label for="ePass">كلمة المرور</label>
+      <input id="ePass" type="password" autocomplete="current-password">
+    </div>
+    <p class="form-error" id="empLoginError" hidden></p>
+    <div class="toolbar"><button class="btn primary" id="btnEmpLogin" type="button">دخول</button></div>
+  </section>
+
+  <section class="card punch-card" id="empPunchCard" hidden>
+    <p class="hello" id="empHello"></p>
     <p id="myState" class="mystate"></p>
     <div class="punch-btns">
       <button id="btnIn" class="punch in" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-        حاضر
+        حضور
       </button>
       <button id="btnOut" class="punch out" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg>
         انصراف
       </button>
     </div>
-    <p class="hint">لما تدوس حاضر، بيتسجل الوقت والمكان اللي انت فيه، والمدير يشوفهم في التقرير.</p>
+    <p class="hint">لما تدوس حضور أو انصراف، بيتسجل الوقت والمكان اللي انت فيه، والمدير يشوفهم في التقرير.</p>
     <p class="hint" id="geoNote" hidden></p>
-  </section>
-
-  <section class="card" id="joinCard">
-    <h2 class="card-title">اسمك مش في القائمة؟</h2>
-    <p class="hint">المدير هو اللي يضيفك وياديك كودك الشخصي. لو انت مضاف بالفعل، اكتب اسمك ورقمك والكود هنا مرة واحدة، وبعدها اسمك يبقى جاهز على الموبايل ده.</p>
-    <div class="toolbar"><button class="btn primary" id="btnJoin" type="button">سجّل اسمي</button></div>
+    <div class="toolbar"><button class="btn link" id="btnEmpLogout" type="button">خروج من الحساب</button></div>
   </section>
 
   <section class="card install-card" id="installCard" hidden>
@@ -142,7 +145,7 @@
     </div>
     <div class="table-wrap">
       <table class="tbl">
-        <thead><tr><th>الاسم</th><th>الموبايل</th><th>الكود</th><th>الحالة</th><th></th></tr></thead>
+        <thead><tr><th>الاسم</th><th>الدخول</th><th>الموبايل</th><th>الحالة</th><th></th></tr></thead>
         <tbody id="staffBody"></tbody>
       </table>
     </div>
@@ -308,9 +311,13 @@
         <label for="sPhone">رقم الموبايل</label>
         <input id="sPhone" dir="ltr" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
       </div>
-      <div class="field" id="sCodeWrap">
-        <label for="sCode">الكود الشخصي <span class="opt">(اختياري — ٤ لـ ٨ أرقام)</span></label>
-        <input id="sCode" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="سيبه فاضي والسيرفر يعمل واحد">
+      <div class="field">
+        <label for="sUser">اسم الدخول</label>
+        <input id="sUser" dir="ltr" autocomplete="off" maxlength="32" placeholder="حروف إنجليزي وأرقام، مثال: ahmed">
+      </div>
+      <div class="field" id="sPassWrap">
+        <label for="sPassE">كلمة المرور</label>
+        <input id="sPassE" dir="ltr" autocomplete="off" maxlength="64" placeholder="٦ حروف أو أرقام على الأقل">
       </div>
       <label class="check" id="activeWrap" hidden>
         <input type="checkbox" id="sActive"> <span>على القايمة (يقدر يسجل حضوره)</span>
@@ -327,15 +334,14 @@
 <div class="overlay" id="codeOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
     <div class="modal-head">
-      <h2 id="codeTitle">كود الموظف</h2>
+      <h2 id="codeTitle">كلمة مرور جديدة</h2>
       <button class="x" id="codeClose" aria-label="إغلاق" type="button">×</button>
     </div>
     <p class="hint" id="codeWho"></p>
-    <div class="code-big" id="codeValue">000000</div>
-    <p class="hint">الكود بيظهر مرة واحدة بس، والسيرفر بيحفظ بصمته مش الكود نفسه. اطبعه أو ابعته للموظف دلوقتي؛ لو ضاع اعمل «كود جديد».</p>
+    <div class="code-big" id="codeValue">00000000</div>
+    <p class="hint">دي كلمة المرور الجديدة، وبتظهر مرة واحدة بس. ابعتها للموظف، ولو ضاعت اعمل واحدة تانية.</p>
     <div class="modal-actions">
       <button class="btn primary" id="btnCopyCode" type="button">انسخ</button>
-      <button class="btn ghost" id="btnPrintCode" type="button">اطبع</button>
       <button class="btn ghost" id="codeDone" type="button">تم</button>
     </div>
   </div>

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"time"
 )
@@ -19,11 +20,12 @@ type fileStore struct {
 }
 
 type fileData struct {
-	Managers []Manager `json:"managers"`
-	Sessions []Session `json:"sessions"`
-	Staff    []Staff   `json:"staff"`
-	Records  []Record  `json:"records"`
-	Settings Settings  `json:"settings"`
+	Managers    []Manager    `json:"managers"`
+	Sessions    []Session    `json:"sessions"`
+	EmpSessions []EmpSession `json:"empSessions"`
+	Staff       []Staff      `json:"staff"`
+	Records     []Record     `json:"records"`
+	Settings    Settings     `json:"settings"`
 }
 
 func openFile(path string) (*fileStore, error) {
@@ -187,13 +189,14 @@ func (s *fileStore) CreateStaff(st Staff) (Staff, error) {
 	return st, s.save()
 }
 
-func (s *fileStore) UpdateStaff(id, name, phone string, active bool) (Staff, error) {
+func (s *fileStore) UpdateStaff(id, name, phone, username string, active bool) (Staff, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := range s.d.Staff {
 		if s.d.Staff[i].ID == id {
 			s.d.Staff[i].Name = name
 			s.d.Staff[i].Phone = phone
+			s.d.Staff[i].Username = username
 			s.d.Staff[i].Active = active
 			return s.d.Staff[i], s.save()
 		}
@@ -201,31 +204,63 @@ func (s *fileStore) UpdateStaff(id, name, phone string, active bool) (Staff, err
 	return Staff{}, errNotFound
 }
 
-func (s *fileStore) SetStaffCode(id, digest string) error {
+func (s *fileStore) SetStaffPassword(id, hash string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := range s.d.Staff {
 		if s.d.Staff[i].ID == id {
-			s.d.Staff[i].CodeDigest = digest
-			s.d.Staff[i].HasCode = digest != ""
+			s.d.Staff[i].PassHash = hash
+			s.d.Staff[i].HasPassword = hash != ""
 			return s.save()
 		}
 	}
 	return errNotFound
 }
 
-func (s *fileStore) StaffByCodeDigest(digest string) (Staff, error) {
+func (s *fileStore) StaffByUsername(username string) (Staff, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if digest == "" {
-		return Staff{}, errNotFound
-	}
 	for _, st := range s.d.Staff {
-		if st.CodeDigest == digest {
+		if st.Username != "" && equalFold(st.Username, strings.TrimSpace(username)) {
 			return st, nil
 		}
 	}
 	return Staff{}, errNotFound
+}
+
+func (s *fileStore) CreateEmpSession(x EmpSession) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.d.EmpSessions = append(s.d.EmpSessions, x)
+	return s.save()
+}
+
+func (s *fileStore) EmpSessionStaff(tokenHash string, now time.Time) (Staff, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, e := range s.d.EmpSessions {
+		if e.TokenHash == tokenHash && e.ExpiresAt.After(now) {
+			for _, st := range s.d.Staff {
+				if st.ID == e.StaffID && st.Active {
+					return st, nil
+				}
+			}
+		}
+	}
+	return Staff{}, errNotFound
+}
+
+func (s *fileStore) DeleteEmpSession(tokenHash string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	keep := s.d.EmpSessions[:0]
+	for _, e := range s.d.EmpSessions {
+		if e.TokenHash != tokenHash {
+			keep = append(keep, e)
+		}
+	}
+	s.d.EmpSessions = keep
+	return s.save()
 }
 
 func (s *fileStore) DeleteStaff(id string) error {
