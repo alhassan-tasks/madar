@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS madar.settings (
   radius DOUBLE PRECISION NOT NULL DEFAULT 150,
   is_set BOOLEAN NOT NULL DEFAULT FALSE
 );
+ALTER TABLE madar.settings ADD COLUMN IF NOT EXISTS report_at TEXT NOT NULL DEFAULT '21:00';
 `
 
 // openPG opens the database and makes sure its schema is there. The free
@@ -402,17 +403,24 @@ func (s *pgStore) DeleteRecord(id string) error {
 
 func (s *pgStore) GetSettings() (Settings, error) {
 	var st Settings
-	err := s.db.QueryRow(`SELECT lat, lon, radius, is_set FROM madar.settings WHERE id = 'company'`).
-		Scan(&st.Lat, &st.Lon, &st.Radius, &st.Set)
+	err := s.db.QueryRow(`SELECT lat, lon, radius, is_set, report_at FROM madar.settings WHERE id = 'company'`).
+		Scan(&st.Lat, &st.Lon, &st.Radius, &st.Set, &st.ReportAt)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Settings{Radius: 150}, nil
+		return Settings{Radius: 150, ReportAt: "21:00"}, nil
+	}
+	if st.ReportAt == "" {
+		st.ReportAt = "21:00"
 	}
 	return st, err
 }
 
 func (s *pgStore) SaveSettings(st Settings) error {
-	_, err := s.db.Exec(`INSERT INTO madar.settings (id, lat, lon, radius, is_set) VALUES ('company',$1,$2,$3,$4)
-		ON CONFLICT (id) DO UPDATE SET lat=$1, lon=$2, radius=$3, is_set=$4`, st.Lat, st.Lon, st.Radius, st.Set)
+	if st.ReportAt == "" {
+		st.ReportAt = "21:00"
+	}
+	_, err := s.db.Exec(`INSERT INTO madar.settings (id, lat, lon, radius, is_set, report_at) VALUES ('company',$1,$2,$3,$4,$5)
+		ON CONFLICT (id) DO UPDATE SET lat=$1, lon=$2, radius=$3, is_set=$4, report_at=$5`,
+		st.Lat, st.Lon, st.Radius, st.Set, st.ReportAt)
 	return err
 }
 

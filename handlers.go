@@ -795,20 +795,41 @@ func (a *app) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Lat    *float64 `json:"lat"`
-		Lon    *float64 `json:"lon"`
-		Radius float64  `json:"radius"`
-		Clear  bool     `json:"clear"`
+		Lat      *float64 `json:"lat"`
+		Lon      *float64 `json:"lon"`
+		Radius   float64  `json:"radius"`
+		ReportAt string   `json:"reportAt"`
+		Clear    bool     `json:"clear"`
 	}
 	if !decode(w, r, &in) {
 		return
 	}
 	if in.Clear {
-		if err := a.store.SaveSettings(Settings{Radius: 150}); err != nil {
+		if err := a.store.SaveSettings(Settings{Radius: 150, ReportAt: a.reportAt()}); err != nil {
 			fail(w, http.StatusInternalServerError, "تعذّر المسح")
 			return
 		}
 		writeJSON(w, http.StatusOK, Settings{Radius: 150})
+		return
+	}
+	// وقت التقرير لوحده يتغير من غير ما المدير يلمس الموقع.
+	if in.Lat == nil && in.Lon == nil {
+		at := strings.TrimSpace(in.ReportAt)
+		if !clockRE.MatchString(at) {
+			fail(w, http.StatusBadRequest, "اكتب خط العرض وخط الطول، أو خد موقعك الحالي")
+			return
+		}
+		st, err := a.store.GetSettings()
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "تعذّر الحفظ")
+			return
+		}
+		st.ReportAt = at
+		if err := a.store.SaveSettings(st); err != nil {
+			fail(w, http.StatusInternalServerError, "تعذّر الحفظ")
+			return
+		}
+		writeJSON(w, http.StatusOK, st)
 		return
 	}
 	if in.Lat == nil || in.Lon == nil {
@@ -827,7 +848,15 @@ func (a *app) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "النطاق كبير أوي، خليه ٥٠٠٠ متر أو أقل")
 		return
 	}
-	st := Settings{Lat: *in.Lat, Lon: *in.Lon, Radius: radius, Set: true}
+	reportAt := strings.TrimSpace(in.ReportAt)
+	if reportAt == "" {
+		reportAt = a.reportAt()
+	}
+	if !clockRE.MatchString(reportAt) {
+		fail(w, http.StatusBadRequest, "وقت التقرير اليومي لازم يكون بالشكل 21:00")
+		return
+	}
+	st := Settings{Lat: *in.Lat, Lon: *in.Lon, Radius: radius, Set: true, ReportAt: reportAt}
 	if err := a.store.SaveSettings(st); err != nil {
 		fail(w, http.StatusInternalServerError, "تعذّر الحفظ")
 		return

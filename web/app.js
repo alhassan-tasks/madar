@@ -12,7 +12,8 @@ const $ = (id) => document.getElementById(id);
 let S = null;              // آخر حالة جاية من السيرفر
 let DAY = '';              // اليوم المختار
 let MONTH = '';            // الشهر المختار
-let AVIEW = 'today';       // today | month | staff | place | account
+let AVIEW = 'report';      // report | staff | place | account
+let REP = 'day';           // day | month داخل «التقرير»
 let editingStaff = null;
 let pollTimer = null;
 let lastJSON = '';
@@ -63,8 +64,10 @@ function placeCell(r) {
   if (!r) return '<span class="muted-cell">—</span>';
   const mark = r.in || r.out;
   if (!mark) return '<span class="muted-cell">—</span>';
-  if (r.outside) return '<span class="tag out">خارج النطاق</span>';
-  return '<span class="tag inside">داخل النطاق</span>';
+  const dist = typeof r.dist === 'number' && r.dist >= 0 ? `${Math.round(r.dist)} م` : '';
+  const tag = r.outside ? '<span class="tag out">خارج النطاق</span>' : '<span class="tag inside">داخل النطاق</span>';
+  const map = `<a class="map" href="https://www.google.com/maps?q=${mark.lat},${mark.lon}" target="_blank" rel="noopener">خريطة</a>`;
+  return `${tag}${dist ? `<span class="sub">${dist}</span>` : ''}${map}`;
 }
 function mapLink(r) {
   const mark = r && (r.in || r.out);
@@ -306,6 +309,32 @@ function staffById() {
   return map;
 }
 
+/* آخر التسجيلات: أهم حاجة للمدير على الموبايل — مين، الساعة كام، فين. */
+function renderLatest() {
+  const recs = S.dayRecords || [];
+  const rows = [];
+  recs.forEach((r) => {
+    if (r.in) rows.push({ name: r.staff, kind: 'in', at: r.in.at, rec: r, mark: r.in });
+    if (r.out) rows.push({ name: r.staff, kind: 'out', at: r.out.at, rec: r, mark: r.out });
+  });
+  rows.sort((a, b) => (a.at < b.at ? 1 : -1));
+  const list = $('latestList');
+  $('latestCount').textContent = rows.length ? `${rows.length} تسجيل` : '';
+  if (!rows.length) {
+    list.innerHTML = '<p class="latest-empty">مفيش تسجيلات في اليوم ده لسه.</p>';
+    return;
+  }
+  list.innerHTML = rows.slice(0, 12).map((r) => `<div class="who">
+      <span class="ava">${esc(String(r.name).trim().charAt(0))}</span>
+      <span class="nm">${esc(r.name)}</span>
+      <span class="times">
+        <span class="tag ${r.kind === 'in' ? 'in' : 'out'}">${r.kind === 'in' ? 'حضور' : 'انصراف'} ${cairoTime(r.at)}</span>
+        ${r.rec.outside ? '<span class="tag out">خارج النطاق</span>' : ''}
+        <a class="map" href="https://www.google.com/maps?q=${r.mark.lat},${r.mark.lon}" target="_blank" rel="noopener">خريطة</a>
+      </span>
+    </div>`).join('');
+}
+
 function renderTodayAdmin() {
   const fenceSet = !!(S.settings && S.settings.set);
   $('fenceNote').hidden = fenceSet;
@@ -315,6 +344,7 @@ function renderTodayAdmin() {
   $('aTotal').textContent = c.total;
   $('dayPick').value = S.day;
   $('adminDayLabel').textContent = fmtDay(S.day);
+  renderLatest();
 
   const byId = {};
   (S.dayRecords || []).forEach((r) => { byId[r.staffId] = r; });
@@ -331,11 +361,11 @@ function renderTodayAdmin() {
     const dist = r && typeof r.dist === 'number' && r.dist >= 0 ? `${Math.round(r.dist)} م` : '';
     const sub = [hours, dist].filter(Boolean).join(' · ');
     return `<tr>
-      <td><b class="nm">${esc(s.name)}</b>${s.active ? '' : ' <span class="off">(موقوف)</span>'}${sub ? `<span class="sub">${sub}</span>` : ''}</td>
-      <td class="num">${inT || '<span class="muted-cell">—</span>'}</td>
-      <td class="num">${outT || '<span class="muted-cell">—</span>'}</td>
-      <td>${placeCell(r)}</td>
-      <td class="acts">${r ? mapLink(r) : ''}${r ? `<button class="btn link danger" data-del="${esc(r.id)}" type="button">حذف</button>` : ''}</td>
+      <td data-label="الموظف"><b class="nm">${esc(s.name)}</b>${s.active ? '' : ' <span class="off">(موقوف)</span>'}${sub ? `<span class="sub">${sub}</span>` : ''}</td>
+      <td class="num" data-label="حضور">${inT || '<span class="muted-cell">—</span>'}</td>
+      <td class="num" data-label="انصراف">${outT || '<span class="muted-cell">—</span>'}</td>
+      <td data-label="المكان">${placeCell(r)}</td>
+      <td class="acts">${r ? `<button class="btn link danger" data-del="${esc(r.id)}" type="button">حذف</button>` : ''}</td>
     </tr>`;
   }).join('');
 }
@@ -370,11 +400,11 @@ function renderMonthAdmin() {
   const rows = monthStats();
   $('monthBody').innerHTML = rows.length
     ? rows.map((r) => `<tr>
-        <td>${esc(r.staff.name)}${r.staff.active ? '' : ' <span class="off">(موقوف)</span>'}</td>
-        <td class="num">${r.days}</td>
-        <td class="num">${r.absent}</td>
-        <td class="num">${r.avg || '<span class="muted-cell">—</span>'}</td>
-        <td class="num">${r.total ? `${Math.floor(r.total / 60)} س ${pad(r.total % 60)} د` : '<span class="muted-cell">—</span>'}</td>
+        <td data-label="الموظف">${esc(r.staff.name)}${r.staff.active ? '' : ' <span class="off">(موقوف)</span>'}</td>
+        <td class="num" data-label="أيام حضور">${r.days}</td>
+        <td class="num" data-label="أيام غياب">${r.absent}</td>
+        <td class="num" data-label="متوسط الحضور">${r.avg || '<span class="muted-cell">—</span>'}</td>
+        <td class="num" data-label="إجمالي الساعات">${r.total ? `${Math.floor(r.total / 60)} س ${pad(r.total % 60)} د` : '<span class="muted-cell">—</span>'}</td>
       </tr>`).join('')
     : `<tr><td colspan="5" class="muted-cell">مفيش موظفين في القايمة.</td></tr>`;
 
@@ -383,11 +413,11 @@ function renderMonthAdmin() {
     ? recs.map((r) => {
         const hours = hoursText(r.in && r.in.at, r.out && r.out.at);
         return `<tr>
-        <td><b class="nm">${dayShort(r.day)}</b><span class="sub">${weekdayOf(r.day)}</span></td>
-        <td>${esc(r.staff)}${hours ? `<span class="sub">${hours}</span>` : ''}</td>
-        <td class="num">${r.in ? cairoTime(r.in.at) : '<span class="muted-cell">—</span>'}</td>
-        <td class="num">${r.out ? cairoTime(r.out.at) : '<span class="muted-cell">—</span>'}</td>
-        <td>${placeCell(r)}</td>
+        <td data-label="التاريخ"><b class="nm">${dayShort(r.day)}</b><span class="sub">${weekdayOf(r.day)}</span></td>
+        <td data-label="الموظف">${esc(r.staff)}${hours ? `<span class="sub">${hours}</span>` : ''}</td>
+        <td class="num" data-label="حضور">${r.in ? cairoTime(r.in.at) : '<span class="muted-cell">—</span>'}</td>
+        <td class="num" data-label="انصراف">${r.out ? cairoTime(r.out.at) : '<span class="muted-cell">—</span>'}</td>
+        <td data-label="المكان">${placeCell(r)}</td>
       </tr>`;
       }).join('')
     : `<tr><td colspan="5" class="muted-cell">مفيش تسجيلات في الشهر ده.</td></tr>`;
@@ -410,11 +440,12 @@ function renderStaffAdmin() {
 
 function renderPlace() {
   const s = S.settings || { set: false };
+  if ($('wReportAt') && !$('wReportAt').value) $('wReportAt').value = (S.settings && S.settings.reportAt) || '21:00';
   if (s.set) {
     if (!$('wLat').value) $('wLat').value = Number(s.lat).toFixed(6);
     if (!$('wLon').value) $('wLon').value = Number(s.lon).toFixed(6);
     if (!$('wRadius').value) $('wRadius').value = String(Math.round(s.radius || 150));
-    $('settingsState').textContent = `موقع الشركة محفوظ · النطاق ${Math.round(s.radius)} متر`;
+  $('settingsState').textContent = `موقع الشركة محفوظ · النطاق ${Math.round(s.radius)} متر`;
     $('settingsState').className = 'hint';
   } else {
     $('settingsState').textContent = 'موقع الشركة مش متحدد — كل التسجيلات بتتحفظ من غير علامة «خارج النطاق».';
@@ -432,13 +463,15 @@ function renderAccount() {
 function renderAdmin() {
   if (!S || !S.isManager) return;
   document.querySelectorAll('.subtab').forEach((b) => b.classList.toggle('is-on', b.dataset.view === AVIEW));
-  $('view-today').hidden = AVIEW !== 'today';
-  $('view-month').hidden = AVIEW !== 'month';
+  $('view-report').hidden = AVIEW !== 'report';
+  $('view-today').hidden = REP !== 'day';
+  $('view-month').hidden = REP !== 'month';
   $('view-staff').hidden = AVIEW !== 'staff';
   $('view-place').hidden = AVIEW !== 'place';
   $('view-account').hidden = AVIEW !== 'account';
-  if (AVIEW === 'today') renderTodayAdmin();
-  if (AVIEW === 'month') renderMonthAdmin();
+  document.querySelectorAll('.seg').forEach((b) => b.classList.toggle('is-on', b.dataset.rep === REP));
+  if (AVIEW === 'report' && REP === 'day') renderTodayAdmin();
+  if (AVIEW === 'report' && REP === 'month') renderMonthAdmin();
   if (AVIEW === 'staff') renderStaffAdmin();
   if (AVIEW === 'place') renderPlace();
   if (AVIEW === 'account') renderAccount();
@@ -631,6 +664,10 @@ document.addEventListener('DOMContentLoaded', () => {
     AVIEW = b.dataset.view;
     renderAdmin();
   }));
+  document.querySelectorAll('.seg').forEach((b) => b.addEventListener('click', () => {
+    REP = b.dataset.rep;
+    renderAdmin();
+  }));
 
   $('dayPick').addEventListener('change', async (e) => {
     if (!e.target.value) return;
@@ -650,6 +687,26 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAdmin();
   });
   $('btnDayPrint').addEventListener('click', () => printReport('day'));
+  $('btnShareReport').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    btn.disabled = true;
+    try {
+      const r = await api('GET', `/api/admin/report?day=${encodeURIComponent(S.day)}`);
+      const text = reportText(r);
+      if (navigator.share) {
+        try { await navigator.share({ text }); } catch (err) { if (err && err.name === 'AbortError') return; throw err; }
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        toast('اتنسخ التقرير، تقدر تلصقه في واتساب');
+      } else {
+        window.prompt('انسخ التقرير:', text);
+      }
+    } catch (er) {
+      opError('مش قادر أجهّز التقرير: ' + er.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
   $('btnMonthPrint').addEventListener('click', () => printReport('month'));
 
   $('dayBody').addEventListener('click', async (e) => {
@@ -725,6 +782,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const lat = parseFloat($('wLat').value);
     const lon = parseFloat($('wLon').value);
     const radius = parseFloat($('wRadius').value) || 150;
+    const reportAt = ($('wReportAt') && $('wReportAt').value.trim()) || undefined;
     if (!isFinite(lat) || !isFinite(lon)) {
       $('settingsError').textContent = 'اكتب خط العرض وخط الطول، أو اضغط «خد موقعي الحالي»';
       $('settingsError').hidden = false;
@@ -732,7 +790,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     btn.disabled = true;
     try {
-      await api('PUT', '/api/settings', { lat, lon, radius });
+      await api('PUT', '/api/settings', { lat, lon, radius, reportAt });
       await load(true);
       renderAdmin();
       toast('تم حفظ موقع الشركة');
@@ -743,6 +801,28 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.disabled = false;
     }
   });
+  $('btnSaveReportAt').addEventListener('click', async (e) => {
+    const btn = e.currentTarget;
+    $('settingsError').hidden = true;
+    const v = ($('wReportAt').value || '').trim();
+    if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v)) {
+      $('settingsError').textContent = 'اكتب الوقت بالشكل 21:00';
+      $('settingsError').hidden = false;
+      return;
+    }
+    btn.disabled = true;
+    try {
+      await api('PUT', '/api/settings', { reportAt: v });
+      await load(true);
+      toast('تم حفظ وقت التقرير اليومي');
+    } catch (er) {
+      $('settingsError').textContent = 'لم يتم الحفظ: ' + er.message;
+      $('settingsError').hidden = false;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
   $('btnClearSettings').addEventListener('click', async () => {
     if (!confirm('مسح موقع الشركة؟ بعد كده مفيش تسجيل هيتعلّم «خارج النطاق».')) return;
     try {

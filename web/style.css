@@ -113,6 +113,25 @@ button{font-family:inherit;cursor:pointer}
 .counts.small .cnt{padding:9px 8px}
 .counts.small .cnt b{font-size:21px}
 
+/* ---------- report switcher ---------- */
+.seg-bar{display:flex;gap:6px;background:#e9edf8;border-radius:13px;padding:4px;margin-bottom:12px}
+.seg{flex:1;border:0;background:transparent;padding:10px 8px;border-radius:10px;font:inherit;font-weight:800;
+  font-size:14px;color:var(--ink-2);cursor:pointer}
+.seg.is-on{background:#fff;color:var(--brand);box-shadow:0 1px 4px rgba(20,30,70,.14)}
+
+/* ---------- latest stamps ---------- */
+.list-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.list-head h2{font-size:14.5px;font-weight:800;color:var(--ink)}
+.latest-list{display:flex;flex-direction:column;gap:8px}
+.who{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:10px;row-gap:6px;align-items:center;
+  padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fbfcff}
+.who .ava{width:34px;height:34px;grid-row:1 / span 2;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(145deg,#e4e9fb,#cfd8f5);color:var(--brand);font-weight:800;font-size:14px}
+.who .nm{font-weight:700;font-size:14.5px;min-width:0;overflow-wrap:anywhere}
+.who .times{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.latest .map{font-size:12px}
+.latest-empty{padding:14px;text-align:center;color:var(--ink-3);font-size:13px;border:1px dashed var(--line);border-radius:12px}
+
 /* ---------- manager screen ---------- */
 .subtabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
 .subtab{border:1.5px solid var(--line);background:#fff;color:var(--ink-2);border-radius:12px;
@@ -197,6 +216,19 @@ button{font-family:inherit;cursor:pointer}
   .tbl th,.tbl td{padding:7px 6px}
   .tbl th{font-size:11px}
   .tag{font-size:10.5px;padding:2px 6px}
+}
+
+/* الموبايل: كل صف جدول يبقى كارت صغير يتقري من غير سحب يمين وشمال. */
+@media (max-width:700px){
+  .table-wrap{overflow:visible}
+  .tbl thead{display:none}
+  .tbl,.tbl tbody,.tbl tr,.tbl td{display:block;width:100%}
+  .tbl tr{border:1px solid var(--line);border-radius:13px;background:#fff;padding:10px 12px;margin-bottom:9px;
+    box-shadow:0 1px 2px rgba(20,30,70,.05)}
+  .tbl td{border:0;padding:3px 0;display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:start}
+  .tbl td::before{content:attr(data-label);color:var(--ink-3);font-size:12.5px;font-weight:800;flex:0 0 auto}
+  .tbl td:not([data-label])::before{content:none}
+  .tbl td.acts{justify-content:flex-end;padding-top:6px}
 }
 
 @media print{

@@ -81,14 +81,22 @@
 <!-- ============ the manager screen ============ -->
 <main id="screen-admin" class="wrap" hidden>
   <nav class="subtabs" aria-label="أقسام لوحة المدير">
-    <button class="subtab is-on" data-view="today" type="button">اليوم</button>
-    <button class="subtab" data-view="month" type="button">الشهر</button>
+    <button class="subtab is-on" data-view="report" type="button">التقرير</button>
     <button class="subtab" data-view="staff" type="button">الموظفون</button>
     <button class="subtab" data-view="place" type="button">موقع الشركة</button>
     <button class="subtab" data-view="account" type="button">الحساب</button>
   </nav>
 
+  <section id="view-report">
+  <div class="seg-bar" role="tablist" aria-label="نوع التقرير">
+    <button class="seg is-on" data-rep="day" type="button">تقرير يومي</button>
+    <button class="seg" data-rep="month" type="button">تقرير شهري</button>
+  </div>
   <section id="view-today">
+    <section class="card latest">
+      <div class="list-head"><h2>آخر التسجيلات</h2><span class="muted" id="latestCount"></span></div>
+      <div id="latestList" class="latest-list"></div>
+    </section>
     <div class="notice warn" id="fenceNote" hidden>
       <span>موقع الشركة مش متحدد، فمفيش تسجيل بيتعلّم «خارج النطاق» دلوقتي.</span>
       <button class="btn link" id="btnGoFence" type="button">حدّد موقع الشركة</button>
@@ -97,6 +105,7 @@
       <input type="date" id="dayPick" class="date-input" aria-label="اختيار يوم">
       <button class="btn ghost" id="btnToday" type="button">اليوم</button>
       <button class="btn ghost" id="btnDayPrint" type="button">طباعة</button>
+      <button class="btn ghost" id="btnShareReport" type="button">مشاركة التقرير</button>
       <span id="adminDayLabel" class="muted"></span>
     </div>
     <section class="counts small">
@@ -139,6 +148,8 @@
     </div>
   </section>
 
+  </section>
+
   <section id="view-staff" hidden>
     <div class="toolbar">
       <button class="btn primary" id="btnAddStaff" type="button">+ موظف جديد</button>
@@ -168,7 +179,12 @@
         <label for="wRadius">النطاق المسموح بالمتر</label>
         <input id="wRadius" dir="ltr" inputmode="numeric" placeholder="150">
       </div>
+      <div class="field">
+        <label for="wReportAt">وقت التقرير اليومي (بالساعة)</label>
+        <input id="wReportAt" dir="ltr" inputmode="numeric" maxlength="5" placeholder="21:00">
+      </div>
       <div class="toolbar">
+        <button class="btn ghost" id="btnSaveReportAt" type="button">حفظ وقت التقرير</button>
         <button class="btn ghost" id="btnUseHere" type="button">خد موقعي الحالي</button>
         <button class="btn primary" id="btnSaveSettings" type="button">حفظ موقع الشركة</button>
         <button class="btn ghost" id="btnClearSettings" type="button">مسح الموقع</button>

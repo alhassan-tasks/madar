@@ -47,6 +47,9 @@ type Settings struct {
 	Lon    float64 `json:"lon"`
 	Radius float64 `json:"radius"`
 	Set    bool    `json:"set"`
+	// ReportAt is the hour the daily summary notification goes out (Cairo
+	// time), "21:00" unless the manager changes it.
+	ReportAt string `json:"reportAt"`
 }
 
 // Mark is one stamp: the server time it happened and the place the phone sent.
