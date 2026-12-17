@@ -428,7 +428,9 @@ function render() {
   if (!S) return;
   renderCheckin();
   if (!$('screen-admin').hidden) renderAdmin();
-  if (S.isManager) $('btnAdmin').hidden = !$('screen-admin').hidden;
+  // الزر ظاهر دايمًا على شاشة الحضور: المدير بيدخل منه، والموظف لو داسه بيلاقي
+  // شاشة الدخول بس، من غير أي بيانات.
+  $('btnAdmin').hidden = !$('screen-admin').hidden;
   if (S.needsSetup) openSetup();
 }
 
