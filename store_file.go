@@ -201,6 +201,33 @@ func (s *fileStore) UpdateStaff(id, name, phone string, active bool) (Staff, err
 	return Staff{}, errNotFound
 }
 
+func (s *fileStore) SetStaffCode(id, digest string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.d.Staff {
+		if s.d.Staff[i].ID == id {
+			s.d.Staff[i].CodeDigest = digest
+			s.d.Staff[i].HasCode = digest != ""
+			return s.save()
+		}
+	}
+	return errNotFound
+}
+
+func (s *fileStore) StaffByCodeDigest(digest string) (Staff, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if digest == "" {
+		return Staff{}, errNotFound
+	}
+	for _, st := range s.d.Staff {
+		if st.CodeDigest == digest {
+			return st, nil
+		}
+	}
+	return Staff{}, errNotFound
+}
+
 func (s *fileStore) DeleteStaff(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

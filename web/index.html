@@ -38,6 +38,12 @@
   <section class="card punch-card">
     <label for="who">اختار اسمك</label>
     <select id="who" class="big-select"></select>
+    <div id="codeWrap" hidden>
+      <label for="codeInput">الكود الشخصي</label>
+      <input id="codeInput" class="code-input" type="text" inputmode="numeric" autocomplete="off"
+             maxlength="8" placeholder="••••" aria-describedby="codeHint">
+      <p class="hint" id="codeHint">الكود اللي المدير اداه لك. بيتطلب أول مرة على كل موبايل، وبعدها بيتحفظ هنا.</p>
+    </div>
     <p id="myState" class="mystate"></p>
     <div class="punch-btns">
       <button id="btnIn" class="punch in" type="button">
@@ -55,7 +61,7 @@
 
   <section class="card" id="joinCard">
     <h2 class="card-title">اسمك مش في القائمة؟</h2>
-    <p class="hint">سجّل اسمك الكامل ورقم موبايلك مرة واحدة، وبعدها اسمك يبقى في القائمة وتدوس حاضر عادي.</p>
+    <p class="hint">المدير هو اللي يضيفك وياديك كودك الشخصي. لو انت مضاف بالفعل، اكتب اسمك ورقمك والكود هنا مرة واحدة، وبعدها اسمك يبقى جاهز على الموبايل ده.</p>
     <div class="toolbar"><button class="btn primary" id="btnJoin" type="button">سجّل اسمي</button></div>
   </section>
 
@@ -136,7 +142,7 @@
     </div>
     <div class="table-wrap">
       <table class="tbl">
-        <thead><tr><th>الاسم</th><th>الموبايل</th><th>الحالة</th><th></th></tr></thead>
+        <thead><tr><th>الاسم</th><th>الموبايل</th><th>الكود</th><th>الحالة</th><th></th></tr></thead>
         <tbody id="staffBody"></tbody>
       </table>
     </div>
@@ -272,6 +278,10 @@
         <label for="jPhone">رقم الموبايل</label>
         <input id="jPhone" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
       </div>
+      <div class="field">
+        <label for="jCode">الكود الشخصي</label>
+        <input id="jCode" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="الكود اللي المدير اداه لك">
+      </div>
       <p class="hint">الاسم والرقم بيشوفهم المدير بس. بعد التسجيل اختار اسمك من القائمة واضغط حاضر.</p>
       <p class="form-error" id="joinError" hidden></p>
       <div class="modal-actions">
@@ -298,6 +308,10 @@
         <label for="sPhone">رقم الموبايل</label>
         <input id="sPhone" dir="ltr" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
       </div>
+      <div class="field" id="sCodeWrap">
+        <label for="sCode">الكود الشخصي <span class="opt">(اختياري — ٤ لـ ٨ أرقام)</span></label>
+        <input id="sCode" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="سيبه فاضي والسيرفر يعمل واحد">
+      </div>
       <label class="check" id="activeWrap" hidden>
         <input type="checkbox" id="sActive"> <span>على القايمة (يقدر يسجل حضوره)</span>
       </label>
@@ -310,6 +324,23 @@
   </div>
 </div>
 
+<div class="overlay" id="codeOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+    <div class="modal-head">
+      <h2 id="codeTitle">كود الموظف</h2>
+      <button class="x" id="codeClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <p class="hint" id="codeWho"></p>
+    <div class="code-big" id="codeValue">000000</div>
+    <p class="hint">الكود بيظهر مرة واحدة بس، والسيرفر بيحفظ بصمته مش الكود نفسه. اطبعه أو ابعته للموظف دلوقتي؛ لو ضاع اعمل «كود جديد».</p>
+    <div class="modal-actions">
+      <button class="btn primary" id="btnCopyCode" type="button">انسخ</button>
+      <button class="btn ghost" id="btnPrintCode" type="button">اطبع</button>
+      <button class="btn ghost" id="codeDone" type="button">تم</button>
+    </div>
+  </div>
+</div>
+<div class="code-slip" id="codeSlip"></div>
 <div class="toast" id="toast" hidden></div>
 
 <script src="/app.js"></script>

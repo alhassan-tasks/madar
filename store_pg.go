@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS madar.staff (
   active     BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE madar.staff ADD COLUMN IF NOT EXISTS code_digest TEXT NOT NULL DEFAULT '';
 CREATE TABLE IF NOT EXISTS madar.records (
   id         TEXT PRIMARY KEY,
   staff_id   TEXT NOT NULL REFERENCES madar.staff(id) ON DELETE CASCADE,
@@ -160,12 +161,13 @@ func (s *pgStore) PruneSessions(now time.Time) error {
 
 func scanStaff(sc interface{ Scan(...any) error }) (Staff, error) {
 	var st Staff
-	err := sc.Scan(&st.ID, &st.Name, &st.Phone, &st.Active, &st.CreatedAt)
+	err := sc.Scan(&st.ID, &st.Name, &st.Phone, &st.Active, &st.CreatedAt, &st.CodeDigest)
+	st.HasCode = st.CodeDigest != ""
 	return st, err
 }
 
 func (s *pgStore) ListStaff() ([]Staff, error) {
-	rows, err := s.db.Query(`SELECT id, name, phone, active, created_at FROM madar.staff ORDER BY created_at`)
+	rows, err := s.db.Query(`SELECT id, name, phone, active, created_at, code_digest FROM madar.staff ORDER BY created_at`)
 	if err != nil {
 		return nil, err
 	}
@@ -182,7 +184,7 @@ func (s *pgStore) ListStaff() ([]Staff, error) {
 }
 
 func (s *pgStore) StaffByID(id string) (Staff, error) {
-	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, active, created_at FROM madar.staff WHERE id = $1`, id))
+	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, active, created_at, code_digest FROM madar.staff WHERE id = $1`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Staff{}, errNotFound
 	}
@@ -190,8 +192,8 @@ func (s *pgStore) StaffByID(id string) (Staff, error) {
 }
 
 func (s *pgStore) CreateStaff(st Staff) (Staff, error) {
-	_, err := s.db.Exec(`INSERT INTO madar.staff (id, name, phone, active, created_at) VALUES ($1,$2,$3,$4,$5)`,
-		st.ID, st.Name, st.Phone, st.Active, st.CreatedAt)
+	_, err := s.db.Exec(`INSERT INTO madar.staff (id, name, phone, active, created_at, code_digest) VALUES ($1,$2,$3,$4,$5,$6)`,
+		st.ID, st.Name, st.Phone, st.Active, st.CreatedAt, st.CodeDigest)
 	return st, err
 }
 
@@ -204,6 +206,31 @@ func (s *pgStore) UpdateStaff(id, name, phone string, active bool) (Staff, error
 		return Staff{}, errNotFound
 	}
 	return s.StaffByID(id)
+}
+
+// SetStaffCode stores a new digest for one employee's personal code.
+func (s *pgStore) SetStaffCode(id, digest string) error {
+	res, err := s.db.Exec(`UPDATE madar.staff SET code_digest=$2 WHERE id=$1`, id, digest)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return errNotFound
+	}
+	return nil
+}
+
+// StaffByCodeDigest is how a code is kept unique: the digest is deterministic,
+// so two employees with the same code would collide here.
+func (s *pgStore) StaffByCodeDigest(digest string) (Staff, error) {
+	if digest == "" {
+		return Staff{}, errNotFound
+	}
+	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, active, created_at, code_digest FROM madar.staff WHERE code_digest = $1`, digest))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Staff{}, errNotFound
+	}
+	return st, err
 }
 
 func (s *pgStore) DeleteStaff(id string) error {

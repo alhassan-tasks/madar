@@ -26,6 +26,12 @@ type Staff struct {
 	Phone     string    `json:"phone"`
 	Active    bool      `json:"active"`
 	CreatedAt time.Time `json:"createdAt"`
+	// CodeDigest is HMAC-SHA256 of the employee's personal code under a secret
+	// that only lives in the server's environment. The code itself is never
+	// stored, and the digest never leaves the server.
+	CodeDigest string `json:"codeDigest,omitempty"`
+	// HasCode is only for the manager's screen: whether a code is set.
+	HasCode bool `json:"hasCode"`
 }
 
 // Settings is the company location every mark is measured against. Until the
@@ -58,6 +64,13 @@ type Record struct {
 	Dist    float64 `json:"dist"`
 }
 
+// public is the employee as the browser may see him: never the code digest.
+func (s Staff) public() Staff {
+	s.HasCode = s.CodeDigest != ""
+	s.CodeDigest = ""
+	return s
+}
+
 // Store is everything the app keeps. Two implementations: Postgres when the
 // app is hosted, one JSON file when it runs on a PC for a look.
 type Store interface {
@@ -79,6 +92,8 @@ type Store interface {
 	StaffByID(id string) (Staff, error)
 	CreateStaff(s Staff) (Staff, error)
 	UpdateStaff(id, name, phone string, active bool) (Staff, error)
+	SetStaffCode(id, digest string) error
+	StaffByCodeDigest(digest string) (Staff, error)
 	DeleteStaff(id string) error
 
 	RecordsDay(day string) ([]Record, error)

@@ -30,6 +30,8 @@ type app struct {
 	// setupCode is the one-time code that lets the first manager account be
 	// made. Without it on the server, nobody can create one.
 	setupCode string
+	// codeKey is the HMAC key for the employees' personal codes.
+	codeKey []byte
 }
 
 type logWriter struct {
@@ -79,6 +81,13 @@ func decode(w http.ResponseWriter, r *http.Request, v any) bool {
 	return true
 }
 
+func envOr(k, def string) string {
+	if v := strings.TrimSpace(os.Getenv(k)); v != "" {
+		return v
+	}
+	return def
+}
+
 func (a *app) today() string { return time.Now().In(a.cairo).Format("2006-01-02") }
 
 func main() {
@@ -116,6 +125,7 @@ func main() {
 		attRL:     newRateLimiter(60, 10*time.Minute),
 		loginRL:   newRateLimiter(10, 10*time.Minute),
 		setupCode: strings.TrimSpace(os.Getenv("MADAR_SETUP_CODE")),
+		codeKey:   []byte(envOr("MADAR_CODE_SECRET", "madar-local-dev-key")),
 	}
 
 	mux := http.NewServeMux()
@@ -140,6 +150,7 @@ func main() {
 	mux.HandleFunc("POST /api/join", a.handleJoin)
 	mux.HandleFunc("POST /api/mark/{id}/{kind}", a.handleMark)
 	mux.HandleFunc("POST /api/staff", a.handleStaffCreate)
+	mux.HandleFunc("POST /api/staff/{id}/code", a.handleStaffCode)
 	mux.HandleFunc("PUT /api/staff/{id}", a.handleStaffUpdate)
 	mux.HandleFunc("DELETE /api/staff/{id}", a.handleStaffDelete)
 	mux.HandleFunc("DELETE /api/records/{id}", a.handleRecordDelete)

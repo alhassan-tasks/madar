@@ -187,6 +187,11 @@ function showScreen(which) {
    الضغط. مفيش أي بيانات عن حد تاني بتتنزل على الشاشة المفتوحة. */
 const LAST = {};
 
+/* الكود الشخصي بيتحفظ على الموبايل بعد أول تسجيل ناجح، فالموظف بيكتبه مرة
+   واحدة بس. السيرفر بيشوفه ويتحقق منه في كل تسجيل. */
+function savedCode(id) { return localStorage.getItem('madar.code.' + id) || ''; }
+function saveCode(id, code) { if (code) localStorage.setItem('madar.code.' + id, code); }
+
 function renderCheckin() {
   const sel = $('who');
   const people = S.people || [];
@@ -197,6 +202,14 @@ function renderCheckin() {
   if (remembered && people.some((p) => p.id === remembered)) sel.value = remembered;
   else if (people.length) sel.value = people[0].id;
 
+  $('codeWrap').hidden = !people.length;
+  if (people.length) {
+    const known = savedCode(sel.value);
+    $('codeInput').value = known;
+    $('codeHint').textContent = known
+      ? 'الكود محفوظ على الموبايل ده. لو غيّرته من المدير، اكتب الجديد هنا.'
+      : 'اكتب الكود اللي المدير اداه لك. بيتطلب أول مرة على كل موبايل.';
+  }
   const st = $('myState');
   const last = LAST[sel.value];
   if (!people.length) {
@@ -240,7 +253,9 @@ function getPosition() {
 async function mark(kind, btn) {
   if (!S) return;
   const id = $('who').value;
-  if (!id) { opError('اختار اسمك الأول، أو سجّل اسمك لو مش في القائمة'); return; }
+  if (!id) { opError('اختار اسمك الأول، ولو مش في القائمة راجع المدير'); return; }
+  const code = $('codeInput').value.trim();
+  if (!code) { opError('اكتب الكود الشخصي اللي المدير اداه لك'); $('codeInput').focus(); return; }
   if (btn.dataset.busy === '1') return;
   btn.dataset.busy = '1';
   btn.disabled = true;
@@ -251,8 +266,9 @@ async function mark(kind, btn) {
   $('myState').textContent = 'بنجيب مكانك…';
   try {
     const coords = await getPosition();
-    const body = { lat: coords.latitude, lon: coords.longitude, acc: coords.accuracy || 0 };
+    const body = { lat: coords.latitude, lon: coords.longitude, acc: coords.accuracy || 0, code };
     const saved = await api('POST', `/api/mark/${id}/${kind}`, body);
+    saveCode(id, code);
     const parts = [];
     if (saved && saved.in) parts.push(`حضور ${cairoTime(saved.in.at)}`);
     if (saved && saved.out) parts.push(`انصراف ${cairoTime(saved.out.at)}`);
@@ -381,11 +397,13 @@ function renderStaffAdmin() {
     ? staff.map((s) => `<tr>
         <td>${esc(s.name)}</td>
         <td class="num">${s.phone ? esc(s.phone) : '<span class="muted-cell">—</span>'}</td>
+        <td>${s.hasCode ? '<span class="on">متظبط</span>' : '<span class="off">مش متظبط</span>'}</td>
         <td>${s.active ? '<span class="on">على القايمة</span>' : '<span class="off">موقوف</span>'}</td>
-        <td><button class="btn link" data-edit="${esc(s.id)}" type="button">تعديل</button>
+        <td class="acts"><button class="btn link" data-edit="${esc(s.id)}" type="button">تعديل</button>
+            <button class="btn link" data-code="${esc(s.id)}" type="button">كود جديد</button>
             <button class="btn link danger" data-staffdel="${esc(s.id)}" type="button">حذف</button></td>
       </tr>`).join('')
-    : `<tr><td colspan="4" class="muted-cell">مفيش موظفين لسه. اضغط «+ موظف جديد» أو خليهم يسجلوا أسماءهم من شاشة الحضور.</td></tr>`;
+    : `<tr><td colspan="5" class="muted-cell">مفيش موظفين لسه. اضغط «+ موظف جديد».</td></tr>`;
 }
 
 function renderPlace() {
@@ -460,13 +478,16 @@ async function submitJoin(e) {
   const err = (m) => { $('joinError').textContent = m; $('joinError').hidden = false; };
   const name = $('jName').value.trim();
   const phone = $('jPhone').value.trim();
-  if (name.length < 3) return err('اكتب اسمك الكامل');
+  const code = $('jCode').value.trim();
+  if (name.length < 3) return err('اكتب اسمك زي ما هو عند المدير');
   if (phone.replace(/\D/g, '').length < 7) return err('اكتب رقم موبايل صحيح');
+  if (!code) return err('اكتب الكود الشخصي اللي المدير اداه لك');
   const btn = e.target.querySelector('button[type=submit]');
   if (btn) btn.disabled = true;
   try {
-    const saved = await api('POST', '/api/join', { name, phone });
+    const saved = await api('POST', '/api/join', { name, phone, code });
     localStorage.setItem('madar.staff', saved.id);
+    saveCode(saved.id, code);
     closeJoin();
     await load(true);
     const sel = $('who');
@@ -474,17 +495,7 @@ async function submitJoin(e) {
     renderCheckin();
     toast('تم تسجيل اسمك — اضغط حاضر');
   } catch (er) {
-    if (er.status === 409 && er.data && er.data.staffId) {
-      localStorage.setItem('madar.staff', er.data.staffId);
-      closeJoin();
-      await load(true).catch(() => {});
-      const sel = $('who');
-      if (sel) sel.value = er.data.staffId;
-      renderCheckin();
-      toast('الاسم ده موجود بالفعل، اخترناه لك');
-    } else {
-      err(er.message);
-    }
+    err(er.message);
   } finally {
     if (btn) btn.disabled = false;
   }
@@ -496,6 +507,8 @@ function openStaff(s) {
   $('staffTitle').textContent = s ? 'تعديل بيانات الموظف' : 'موظف جديد';
   $('sName').value = s ? s.name : '';
   $('sPhone').value = s ? s.phone || '' : '';
+  $('sCode').value = '';
+  $('sCodeWrap').hidden = !!s;
   $('activeWrap').hidden = !s;
   $('sActive').checked = s ? !!s.active : true;
   $('staffError').hidden = true;
@@ -513,20 +526,47 @@ async function submitStaff(e) {
   const body = { name: $('sName').value.trim(), phone: $('sPhone').value.trim() };
   if (body.name.length < 3) return err('اكتب الاسم الكامل');
   if (body.phone.replace(/\D/g, '').length < 7) return err('اكتب رقم موبايل صحيح');
+  if (!editingStaff) body.code = $('sCode').value.trim();
   try {
     if (editingStaff) {
       body.active = $('sActive').checked;
       await api('PUT', `/api/staff/${editingStaff}`, body);
       toast('تم حفظ التعديل');
     } else {
-      await api('POST', '/api/staff', body);
+      const res = await api('POST', '/api/staff', body);
       toast('تمت إضافة الموظف');
+      showCode((res.staff && res.staff.name) || body.name, res.code);
     }
     closeStaff();
     await load(true);
   } catch (er) {
     err(er.message);
   }
+}
+
+/* ------------------------------ the code the manager hands out ------------------------------ */
+function showCode(name, code) {
+  $('codeWho').textContent = `الموظف: ${name}`;
+  $('codeValue').textContent = code || '—';
+  $('codeOverlay').hidden = false;
+  $('btnCopyCode').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(code || '');
+      toast('تم نسخ الكود');
+    } catch (e) {
+      toast('انسخه من فوق بإيدك');
+    }
+  };
+  $('btnPrintCode').onclick = () => {
+    const slip = $('codeSlip');
+    slip.innerHTML = `<b>مدار — كود الحضور</b><i>${esc(name)}</i><strong>${esc(code || '')}</strong>` +
+      `<i>اكتب الكود ده في التطبيق أول مرة على موبايلك، وبعدها بيتحفظ.</i>`;
+    document.body.classList.add('printing-code');
+    const done = () => { document.body.classList.remove('printing-code'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    window.print();
+    setTimeout(done, 3000);
+  };
 }
 
 /* ------------------------------ sign in / first account ------------------------------ */
@@ -664,6 +704,20 @@ document.addEventListener('DOMContentLoaded', () => {
       if (s) openStaff(s);
       return;
     }
+    const rc = e.target.closest('button[data-code]');
+    if (rc) {
+      const st = staffById()[rc.dataset.code];
+      if (!st) return;
+      if (!confirm(`كود جديد لـ «${st.name}»؟ الكود القديم هيبقى مش صالح.`)) return;
+      try {
+        const res = await api('POST', `/api/staff/${st.id}/code`, {});
+        showCode(st.name, res.code);
+        await load(true);
+      } catch (er) {
+        opError('لم يتم توليد الكود: ' + er.message);
+      }
+      return;
+    }
     const del = e.target.closest('button[data-staffdel]');
     if (!del) return;
     const s = staffById()[del.dataset.staffdel];
@@ -760,6 +814,10 @@ document.addEventListener('DOMContentLoaded', () => {
     showScreen('checkin');
     toast('خرجت من حساب المدير');
   });
+
+  $('codeClose').addEventListener('click', () => { $('codeOverlay').hidden = true; });
+  $('codeDone').addEventListener('click', () => { $('codeOverlay').hidden = true; });
+  $('codeOverlay').addEventListener('click', (e) => { if (e.target === $('codeOverlay')) $('codeOverlay').hidden = true; });
 
   $('btnJoin').addEventListener('click', openJoin);
   $('joinClose').addEventListener('click', closeJoin);
