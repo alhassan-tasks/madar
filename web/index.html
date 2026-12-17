@@ -149,7 +149,7 @@
         <tbody id="staffBody"></tbody>
       </table>
     </div>
-    <p class="hint">أي موظف يقدر يسجّل اسمه بنفسه من شاشة الحضور. من هنا تقدر تعدّل الاسم أو الرقم، أو توقف موظف مشي.</p>
+    <p class="hint">الموظف بيدخل باسم الدخول وكلمة المرور من هنا. «كلمة مرور» بتعمل واحدة جديدة، و«موقوف» بيمنع الدخول فورًا.</p>
   </section>
 
   <section id="view-place" hidden>
@@ -238,7 +238,7 @@
       <button class="x" id="setupClose" aria-label="إغلاق" type="button">×</button>
     </div>
     <form id="setupForm" novalidate>
-      <p class="hint">ده أول مرة تفتح التطبيق. اعمل حساب المدير، وبعده الموظفين يسجلوا أسماءهم.</p>
+      <p class="hint">ده أول مرة تفتح التطبيق. اعمل حساب المدير، وبعده تضيف الموظفين من لوحة المدير.</p>
       <div class="field">
         <label for="sNameM">اسمك</label>
         <input id="sNameM" autocomplete="name" placeholder="مهندس الحسن">
@@ -260,36 +260,6 @@
       <div class="modal-actions">
         <button type="button" class="btn ghost" id="setupCancel">إلغاء</button>
         <button type="submit" class="btn primary">اعمل الحساب</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- ============ employee registers himself ============ -->
-<div class="overlay" id="joinOverlay" hidden>
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
-    <div class="modal-head">
-      <h2 id="joinTitle">سجّل اسمك</h2>
-      <button class="x" id="joinClose" aria-label="إغلاق" type="button">×</button>
-    </div>
-    <form id="joinForm" novalidate>
-      <div class="field">
-        <label for="jName">الاسم الكامل</label>
-        <input id="jName" autocomplete="name" placeholder="مثال: محمد أحمد علي">
-      </div>
-      <div class="field">
-        <label for="jPhone">رقم الموبايل</label>
-        <input id="jPhone" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
-      </div>
-      <div class="field">
-        <label for="jCode">الكود الشخصي</label>
-        <input id="jCode" dir="ltr" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="الكود اللي المدير اداه لك">
-      </div>
-      <p class="hint">الاسم والرقم بيشوفهم المدير بس.</p>
-      <p class="form-error" id="joinError" hidden></p>
-      <div class="modal-actions">
-        <button type="button" class="btn ghost" id="joinCancel">إلغاء</button>
-        <button type="submit" class="btn primary">تسجيل</button>
       </div>
     </form>
   </div>
