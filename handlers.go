@@ -485,7 +485,7 @@ func (a *app) handleEmpLogout(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
 }
 
-// handleMark stores «حاضر» or «انصراف» with the place the phone sent. The
+// handleCheck stores «حضور» or «انصراف» with the place the phone sent. The
 // screen is open, so the marks are rate limited per address; a second mark of
 // the same kind that day is refused with the mark that is already stored.
 func (a *app) handleCheck(w http.ResponseWriter, r *http.Request) {

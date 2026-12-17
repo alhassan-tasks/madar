@@ -1,7 +1,7 @@
 package main
 
 // مدار — attendance for one office: every employee puts his full name and his
-// phone on the list, taps «حاضر» or «انصراف», and the server stores the time it
+// phone, taps «حضور» or «انصراف», and the server stores the time it
 // saw plus the place the phone reported. The manager opens one account and sees
 // the day, the month, and whether each stamp was inside the company location.
 
