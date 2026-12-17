@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/subtle"
 	"errors"
 	"math"
 	"net"
@@ -250,14 +251,32 @@ func (a *app) handleSetup(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusConflict, "فيه حساب مدير بالفعل. ادخل بيه.")
 		return
 	}
+	// حساب المدير ما يتعملش غير بكود الإعداد اللي على السيرفر: اللينك عام، ومن
+	// غيره أي واحد يفتحه يقدر ياخد التطبيق قبل صاحبه. الكود مش بيتبعت للواجهة.
+	if a.setupCode == "" {
+		fail(w, http.StatusForbidden, "الإعداد مقفول: كود الإعداد مش متظبط على السيرفر")
+		return
+	}
+	key := "setup:" + probeKey(r)
+	if !a.loginRL.allow(key) {
+		fail(w, http.StatusTooManyRequests, "محاولات كتير، استنى شوية وجرّب تاني")
+		return
+	}
 	var in struct {
-		Name     string `json:"name"`
-		Email    string `json:"email"`
-		Password string `json:"password"`
+		Name      string `json:"name"`
+		Email     string `json:"email"`
+		Password  string `json:"password"`
+		SetupCode string `json:"setupCode"`
 	}
 	if !decode(w, r, &in) {
 		return
 	}
+	if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(in.SetupCode)), []byte(a.setupCode)) != 1 {
+		a.loginRL.fail(key)
+		fail(w, http.StatusForbidden, "كود الإعداد مش صح")
+		return
+	}
+	a.loginRL.clear(key)
 	in.Name = strings.Join(strings.Fields(in.Name), " ")
 	in.Email = strings.TrimSpace(in.Email)
 	if utf8.RuneCountInString(in.Name) < 2 {

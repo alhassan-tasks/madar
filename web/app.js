@@ -566,9 +566,11 @@ async function submitSetup(e) {
       name: $('sNameM').value.trim(),
       email: $('sEmail').value.trim(),
       password: $('sPass').value,
+      setupCode: $('sSetupCode').value.trim(),
     });
     closeSetup();
     $('sPass').value = '';
+    $('sSetupCode').value = '';
     await load(true);
     showScreen('admin');
     toast('تم إنشاء حساب المدير');

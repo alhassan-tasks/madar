@@ -27,6 +27,9 @@ type app struct {
 	secure  bool
 	attRL   *rateLimiter
 	loginRL *rateLimiter
+	// setupCode is the one-time code that lets the first manager account be
+	// made. Without it on the server, nobody can create one.
+	setupCode string
 }
 
 type logWriter struct {
@@ -107,11 +110,12 @@ func main() {
 	defer store.Close()
 
 	a := &app{
-		store:   store,
-		cairo:   cairo,
-		secure:  os.Getenv("COOKIE_SECURE") == "1",
-		attRL:   newRateLimiter(60, 10*time.Minute),
-		loginRL: newRateLimiter(10, 10*time.Minute),
+		store:     store,
+		cairo:     cairo,
+		secure:    os.Getenv("COOKIE_SECURE") == "1",
+		attRL:     newRateLimiter(60, 10*time.Minute),
+		loginRL:   newRateLimiter(10, 10*time.Minute),
+		setupCode: strings.TrimSpace(os.Getenv("MADAR_SETUP_CODE")),
 	}
 
 	mux := http.NewServeMux()
