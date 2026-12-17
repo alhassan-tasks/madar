@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f2a6b">
+<meta name="description" content="مدار — تسجيل حضور وانصراف الموظفين بالساعة والمكان، وتقارير يومية وشهرية للمدير.">
+<title>مدار — الحضور والانصراف</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f2a6b'/%3E%3Cellipse cx='16' cy='16' rx='10' ry='4.6' fill='none' stroke='%23f5b301' stroke-width='2' transform='rotate(-28 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3.1' fill='%23f5b301'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="print-head" id="printHead"></div>
+<div id="boot" class="boot" role="status"><div class="boot-ring"></div><p>جارٍ التحميل…</p></div>
+
+<header class="bar">
+  <div class="bar-in">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span class="brand-text">
+        <b>مدار</b>
+        <i id="barSub">سجّل حضورك وانصرافك من موبايلك</i>
+      </span>
+    </div>
+    <div class="bar-actions">
+      <button id="btnAdmin" class="btn ghost-light" hidden>لوحة المدير</button>
+      <button id="btnBack" class="btn ghost-light" hidden>تسجيل الحضور</button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ the employee screen ============ -->
+<main id="screen-checkin" class="wrap">
+  <section class="card punch-card">
+    <label for="who">اختار اسمك</label>
+    <select id="who" class="big-select"></select>
+    <p id="myState" class="mystate"></p>
+    <div class="punch-btns">
+      <button id="btnIn" class="punch in" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        حاضر
+      </button>
+      <button id="btnOut" class="punch out" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg>
+        انصراف
+      </button>
+    </div>
+    <p class="hint">لما تدوس حاضر، بيتسجل الوقت والمكان اللي انت فيه، والمدير يشوفهم في التقرير.</p>
+    <p class="hint" id="geoNote" hidden></p>
+  </section>
+
+  <section class="card" id="joinCard">
+    <h2 class="card-title">اسمك مش في القائمة؟</h2>
+    <p class="hint">سجّل اسمك الكامل ورقم موبايلك مرة واحدة، وبعدها اسمك يبقى في القائمة وتدوس حاضر عادي.</p>
+    <div class="toolbar"><button class="btn primary" id="btnJoin" type="button">سجّل اسمي</button></div>
+  </section>
+
+  <section class="card install-card" id="installCard" hidden>
+    <h2 class="card-title">ثبّت «مدار» على موبايلك</h2>
+    <p class="hint">هيظهر أيقونة على الشاشة الرئيسية، وتفتح التطبيق بضغطة من غير ما تدور على اللينك.</p>
+    <div class="toolbar"><button class="btn primary" id="btnInstall" type="button">ثبّت التطبيق</button></div>
+    <p class="hint">لو الزر مش شغال: من قائمة كروم (⋮) اختار «إضافة إلى الشاشة الرئيسية».</p>
+  </section>
+
+  <p class="foot-note">مدار — الحضور والانصراف بالساعة والمكان. التقارير بتتشاف في لوحة المدير بس.</p>
+</main>
+
+<!-- ============ the manager screen ============ -->
+<main id="screen-admin" class="wrap" hidden>
+  <nav class="subtabs" aria-label="أقسام لوحة المدير">
+    <button class="subtab is-on" data-view="today" type="button">اليوم</button>
+    <button class="subtab" data-view="month" type="button">الشهر</button>
+    <button class="subtab" data-view="staff" type="button">الموظفون</button>
+    <button class="subtab" data-view="place" type="button">موقع الشركة</button>
+    <button class="subtab" data-view="account" type="button">الحساب</button>
+  </nav>
+
+  <section id="view-today">
+    <div class="notice warn" id="fenceNote" hidden>
+      <span>موقع الشركة مش متحدد، فمفيش تسجيل بيتعلّم «خارج النطاق» دلوقتي.</span>
+      <button class="btn link" id="btnGoFence" type="button">حدّد موقع الشركة</button>
+    </div>
+    <div class="toolbar">
+      <input type="date" id="dayPick" class="date-input" aria-label="اختيار يوم">
+      <button class="btn ghost" id="btnToday" type="button">اليوم</button>
+      <button class="btn ghost" id="btnDayPrint" type="button">طباعة</button>
+      <span id="adminDayLabel" class="muted"></span>
+    </div>
+    <section class="counts small">
+      <div class="cnt present"><b id="aPresent">0</b><span>حاضر</span></div>
+      <div class="cnt absent"><b id="aAbsent">0</b><span>غايب</span></div>
+      <div class="cnt total"><b id="aTotal">0</b><span>الإجمالي</span></div>
+    </section>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>الموظف</th><th>حضور</th><th>انصراف</th><th>المكان</th><th></th></tr>
+        </thead>
+        <tbody id="dayBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="view-month" hidden>
+    <div class="toolbar">
+      <input type="month" id="monthPick" class="date-input" aria-label="اختيار شهر">
+      <button class="btn ghost" id="btnMonthPrint" type="button">طباعة</button>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>الموظف</th><th>حضور</th><th>غياب</th><th>متوسط</th><th>ساعات</th></tr>
+        </thead>
+        <tbody id="monthBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">«أيام الغياب» بتعدّ الأيام اللي فيها تسجيل لباقي الفريق والموظف ما سجّلش فيها، من أول يوم ليه في القايمة لحد النهارده. دي مش أيام عمل رسمية ومش رقم مرتبات.</p>
+    <h2 class="section-title">تفصيل الأيام — مين حضر والساعة كام</h2>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>التاريخ</th><th>الموظف</th><th>حضور</th><th>انصراف</th><th>المكان</th></tr>
+        </thead>
+        <tbody id="monthDetailBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="view-staff" hidden>
+    <div class="toolbar">
+      <button class="btn primary" id="btnAddStaff" type="button">+ موظف جديد</button>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>الاسم</th><th>الموبايل</th><th>الحالة</th><th></th></tr></thead>
+        <tbody id="staffBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">أي موظف يقدر يسجّل اسمه بنفسه من شاشة الحضور. من هنا تقدر تعدّل الاسم أو الرقم، أو توقف موظف مشي.</p>
+  </section>
+
+  <section id="view-place" hidden>
+    <div class="card">
+      <h2 class="card-title">موقع الشركة</h2>
+      <p class="hint">كل تسجيل بيتقاس على المكان ده. اللي يسجل من برّه النطاق بيتحفظ عادي ويتعلّم «خارج النطاق»، ما بيترفضش.</p>
+      <div class="field">
+        <label for="wLat">خط العرض (Latitude)</label>
+        <input id="wLat" dir="ltr" inputmode="decimal" placeholder="26.123456">
+      </div>
+      <div class="field">
+        <label for="wLon">خط الطول (Longitude)</label>
+        <input id="wLon" dir="ltr" inputmode="decimal" placeholder="32.123456">
+      </div>
+      <div class="field">
+        <label for="wRadius">النطاق المسموح بالمتر</label>
+        <input id="wRadius" dir="ltr" inputmode="numeric" placeholder="150">
+      </div>
+      <div class="toolbar">
+        <button class="btn ghost" id="btnUseHere" type="button">خد موقعي الحالي</button>
+        <button class="btn primary" id="btnSaveSettings" type="button">حفظ موقع الشركة</button>
+        <button class="btn ghost" id="btnClearSettings" type="button">مسح الموقع</button>
+      </div>
+      <p class="hint" id="settingsState"></p>
+      <p class="form-error" id="settingsError" hidden></p>
+    </div>
+  </section>
+
+  <section id="view-account" hidden>
+    <div class="card">
+      <h2 class="card-title">حساب المدير</h2>
+      <div class="field">
+        <label for="mName">الاسم</label>
+        <input id="mName" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="mEmail">البريد الإلكتروني</label>
+        <input id="mEmail" type="email" dir="ltr" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="mCur">كلمة المرور الحالية <span class="opt">(لتغيير كلمة المرور)</span></label>
+        <input id="mCur" type="password" autocomplete="current-password">
+      </div>
+      <div class="field">
+        <label for="mNew">كلمة مرور جديدة <span class="opt">(اختياري)</span></label>
+        <input id="mNew" type="password" autocomplete="new-password">
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="btnSaveAccount" type="button">حفظ</button>
+        <button class="btn ghost" id="btnLogout" type="button">خروج</button>
+      </div>
+      <p class="form-error" id="accountError" hidden></p>
+    </div>
+  </section>
+</main>
+
+<!-- ============ sign in / first account ============ -->
+<div class="overlay" id="loginOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="modal-head">
+      <h2 id="loginTitle">دخول المدير</h2>
+      <button class="x" id="loginClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="lEmail">البريد الإلكتروني</label>
+        <input id="lEmail" type="email" dir="ltr" autocomplete="username" placeholder="name@example.com">
+      </div>
+      <div class="field">
+        <label for="lPass">كلمة المرور</label>
+        <input id="lPass" type="password" autocomplete="current-password">
+      </div>
+      <p class="form-error" id="loginError" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="loginCancel">إلغاء</button>
+        <button type="submit" class="btn primary">دخول</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="setupOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="modal-head">
+      <h2 id="setupTitle">اعمل حساب المدير</h2>
+      <button class="x" id="setupClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <form id="setupForm" novalidate>
+      <p class="hint">ده أول مرة تفتح التطبيق. اعمل حساب المدير، وبعده الموظفين يسجلوا أسماءهم.</p>
+      <div class="field">
+        <label for="sNameM">اسمك</label>
+        <input id="sNameM" autocomplete="name" placeholder="مهندس الحسن">
+      </div>
+      <div class="field">
+        <label for="sEmail">البريد الإلكتروني</label>
+        <input id="sEmail" type="email" dir="ltr" autocomplete="username" placeholder="name@example.com">
+      </div>
+      <div class="field">
+        <label for="sPass">كلمة المرور</label>
+        <input id="sPass" type="password" autocomplete="new-password">
+      </div>
+      <p class="form-error" id="setupError" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="setupCancel">إلغاء</button>
+        <button type="submit" class="btn primary">اعمل الحساب</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ employee registers himself ============ -->
+<div class="overlay" id="joinOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="joinTitle">
+    <div class="modal-head">
+      <h2 id="joinTitle">سجّل اسمك</h2>
+      <button class="x" id="joinClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <form id="joinForm" novalidate>
+      <div class="field">
+        <label for="jName">الاسم الكامل</label>
+        <input id="jName" autocomplete="name" placeholder="مثال: محمد أحمد علي">
+      </div>
+      <div class="field">
+        <label for="jPhone">رقم الموبايل</label>
+        <input id="jPhone" dir="ltr" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </div>
+      <p class="hint">الاسم والرقم بيشوفهم المدير بس. بعد التسجيل اختار اسمك من القائمة واضغط حاضر.</p>
+      <p class="form-error" id="joinError" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="joinCancel">إلغاء</button>
+        <button type="submit" class="btn primary">تسجيل</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ add / edit an employee ============ -->
+<div class="overlay" id="staffOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="staffTitle">
+    <div class="modal-head">
+      <h2 id="staffTitle">موظف جديد</h2>
+      <button class="x" id="staffClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <form id="staffForm" novalidate>
+      <div class="field">
+        <label for="sName">الاسم الكامل</label>
+        <input id="sName" autocomplete="off" placeholder="الاسم زي ما هو مكتوب">
+      </div>
+      <div class="field">
+        <label for="sPhone">رقم الموبايل</label>
+        <input id="sPhone" dir="ltr" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+      </div>
+      <label class="check" id="activeWrap" hidden>
+        <input type="checkbox" id="sActive"> <span>على القايمة (يقدر يسجل حضوره)</span>
+      </label>
+      <p class="form-error" id="staffError" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="staffCancel">إلغاء</button>
+        <button type="submit" class="btn primary">حفظ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

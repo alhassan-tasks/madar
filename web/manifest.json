@@ -1,0 +1,33 @@
+{
+ "name": "مدار — الحضور والانصراف",
+ "short_name": "مدار",
+ "description": "تسجيل حضور وانصراف الموظفين بالساعة والمكان، وتقارير يومية وشهرية للمدير.",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "/",
+ "scope": "/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#f2f4fb",
+ "theme_color": "#1f2a6b",
+ "icons": [
+  {
+   "src": "/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icon-512-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
