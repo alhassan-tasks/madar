@@ -26,15 +26,32 @@ type stampEvent struct {
 	Lon     float64 `json:"lon"`
 }
 
+// pollPlan is how often the phone asks for news. It travels with the feed so
+// the schedule can be changed later from the manager screen without shipping a
+// new APK: the phone just obeys what the server sends.
+type pollPlan struct {
+	WorkStart string `json:"workStart"` // 08:00 Cairo
+	WorkEnd   string `json:"workEnd"`   // 18:00 Cairo
+	WorkSec   int    `json:"workSec"`   // every 2 minutes inside work hours
+	OffSec    int    `json:"offSec"`    // every hour outside them
+}
+
 type feedOut struct {
 	Events   []stampEvent `json:"events"`
 	Cursor   string       `json:"cursor"`
 	NowDate  string       `json:"nowDate"`
 	NowTime  string       `json:"nowTime"`
 	ReportAt string       `json:"reportAt"`
+	Poll     pollPlan     `json:"poll"`
 }
 
 var clockRE = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
+
+// pollPlan is fixed for now; the manager screen can drive it later. The work
+// window is the real cost on the free plan, so it stays a short one.
+func (a *app) pollPlan() pollPlan {
+	return pollPlan{WorkStart: "08:00", WorkEnd: "18:00", WorkSec: 120, OffSec: 3600}
+}
 
 // reportAt is the hour the daily summary notification goes out, in Cairo time.
 func (a *app) reportAt() string {
@@ -71,6 +88,7 @@ func (a *app) handleFeed(w http.ResponseWriter, r *http.Request) {
 		NowDate:  now.Format("2006-01-02"),
 		NowTime:  now.Format("15:04"),
 		ReportAt: a.reportAt(),
+		Poll:     a.pollPlan(),
 	}
 	since, err := time.Parse(time.RFC3339, r.URL.Query().Get("since"))
 	if err != nil {
