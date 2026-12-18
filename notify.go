@@ -6,6 +6,7 @@ package main
 // the browser uses after login.
 
 import (
+	"fmt"
 	"net/http"
 	"regexp"
 	"sort"
@@ -49,8 +50,57 @@ var clockRE = regexp.MustCompile(`^([01][0-9]|2[0-3]):[0-5][0-9]$`)
 
 // pollPlan is fixed for now; the manager screen can drive it later. The work
 // window is the real cost on the free plan, so it stays a short one.
+//
+// برّا مواعيد العمل السؤال كل ساعتين، بس وقت التقرير اليومي مستثنى: لو السؤال
+// الجاي هيعدّي وقت التقرير، بنقص المدة عشان يقع على الوقت بالظبط — كده التقرير
+// ييجي 21:00 مهما كان الجدول، والتكلفة سؤال زيادة في اليوم.
 func (a *app) pollPlan() pollPlan {
-	return pollPlan{WorkStart: "08:00", WorkEnd: "18:00", WorkSec: 120, OffSec: 3600}
+	now := time.Now().In(a.cairo)
+	return planFor(now.Format("15:04"), a.reportAt())
+}
+
+func planFor(hhmm, rep string) pollPlan {
+	p := pollPlan{WorkStart: "08:00", WorkEnd: "18:00", WorkSec: 120, OffSec: 7200}
+	if hhmm < p.WorkStart || hhmm >= p.WorkEnd {
+		nowMin, repMin := minutesBetween("00:00", hhmm), minutesBetween("00:00", rep)
+		if nowMin < repMin && nowMin+p.OffSec/60 > repMin {
+			if mins := repMin - nowMin; mins >= 1 {
+				p.OffSec = mins * 60
+			}
+		}
+	}
+	return p
+}
+
+// addMinutes shifts an "HH:MM" clock string forward and wraps at midnight.
+func addMinutes(hhmm string, mins int) string {
+	h, m, ok := splitClock(hhmm)
+	if !ok {
+		return hhmm
+	}
+	total := (h*60 + m + mins) % (24 * 60)
+	return padClock(total/60) + ":" + padClock(total%60)
+}
+
+// minutesBetween is how long from a to b on the same day (b later than a).
+func minutesBetween(a, b string) int {
+	ha, ma, ok1 := splitClock(a)
+	hb, mb, ok2 := splitClock(b)
+	if !ok1 || !ok2 {
+		return 0
+	}
+	return (hb*60 + mb) - (ha*60 + ma)
+}
+
+func splitClock(hhmm string) (int, int, bool) {
+	if !clockRE.MatchString(hhmm) {
+		return 0, 0, false
+	}
+	return int(hhmm[0]-'0')*10 + int(hhmm[1]-'0'), int(hhmm[3]-'0')*10 + int(hhmm[4]-'0'), true
+}
+
+func padClock(v int) string {
+	return fmt.Sprintf("%02d", v)
 }
 
 // reportAt is the hour the daily summary notification goes out, in Cairo time.
