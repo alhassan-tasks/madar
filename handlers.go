@@ -458,7 +458,23 @@ func (a *app) handleEmpLogin(w http.ResponseWriter, r *http.Request) {
 	if !decode(w, r, &in) {
 		return
 	}
-	st, err := a.store.StaffByUsername(strings.TrimSpace(in.Username))
+	who := strings.TrimSpace(in.Username)
+
+	// المدير بيدخل من نفس الخانة: لو كتب بريده بدل اسم دخول موظف، وده بريد
+	// المدير، نفتح جلسة مدير على طول ونوديه لوحة المدير.
+	if strings.Contains(who, "@") {
+		if mgr, err := a.store.ManagerByEmail(who); err == nil && verifyPassword(in.Password, mgr.PassHash) {
+			a.loginRL.clear(key)
+			if err := a.setSession(w, mgr.ID); err != nil {
+				fail(w, http.StatusInternalServerError, "تعذّر بدء الجلسة")
+				return
+			}
+			writeJSON(w, http.StatusOK, map[string]any{"manager": true, "id": mgr.ID, "name": mgr.Name})
+			return
+		}
+	}
+
+	st, err := a.store.StaffByUsername(who)
 	if err != nil || !verifyPassword(in.Password, st.PassHash) {
 		a.loginRL.fail(key)
 		fail(w, http.StatusUnauthorized, "اسم الدخول أو كلمة المرور مش صح")

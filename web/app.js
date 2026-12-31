@@ -285,9 +285,14 @@ async function empLogin() {
   const btn = $('btnEmpLogin');
   btn.disabled = true;
   try {
-    await api('POST', '/api/emp/login', { username, password });
+    const res = await api('POST', '/api/emp/login', { username, password });
     $('ePass').value = '';
     await load(true);
+    if (res && res.manager) {
+      showScreen('admin');
+      toast('أهلاً يا هندسة — دي لوحة المدير');
+      return;
+    }
     toast('أهلاً بيك');
   } catch (e) {
     err(e.message);
