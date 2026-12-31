@@ -298,6 +298,14 @@ button{font-family:inherit;cursor:pointer}
 .desk.absent{border-color:rgba(214,69,69,.32)}
 @media (prefers-reduced-motion:reduce){.desk,.person{animation:none!important}}
 @media (max-width:470px){.office-plan{grid-template-columns:repeat(2,1fr);gap:10px}.office-head{flex-direction:column;align-items:flex-start;gap:2px}}
+
+.office-wrap.is-3d{background:radial-gradient(120% 100% at 50% 0%,#1d2857 0%,#141d47 55%,#0c1130 100%);border-color:rgba(245,179,1,.9);box-shadow:inset 0 0 0 4px rgba(245,179,1,.1),0 20px 40px -30px rgba(8,12,30,.9)}
+.office-wrap.is-3d::before{opacity:.18}
+.office3d{position:relative;display:flex;justify-content:center;align-items:center}
+.office-note{position:relative;text-align:center;font-size:11.5px;font-weight:700;color:#8b93b5;margin-top:10px;padding-bottom:2px}
+.office-wrap.is-3d .office-note{color:#f5b301}
+.office-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;flex-wrap:wrap}
+.office-tools .hint{margin:0}
 @media print{
   body.printing-code .wrap,body.printing-code .bar{display:none !important}
   body.printing-code .code-slip{display:block !important;text-align:center;margin-top:60px}
