@@ -530,6 +530,8 @@ function renderAdmin() {
   document.querySelectorAll('.seg').forEach((b) => b.classList.toggle('is-on', b.dataset.rep === REP));
   if (AVIEW === 'report' && REP === 'day') renderTodayAdmin();
   if (AVIEW === 'report' && REP === 'month') renderMonthAdmin();
+  if (AVIEW === 'cinema') cinemaBigStart((S && S.staffCount) || 0);
+  else cinemaBigClose();
   if (AVIEW === 'payroll') renderPayroll();
   if (AVIEW === 'staff') renderStaffAdmin();
   if (AVIEW === 'place') renderPlace();
@@ -761,6 +763,10 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAdmin();
   });
   if ($('btnPayrollPrint')) $('btnPayrollPrint').addEventListener('click', () => printReport('payroll'));
+  if ($('cinemaClose')) $('cinemaClose').addEventListener('click', () => {
+    AVIEW = 'report';
+    renderAdmin();
+  });
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-stmt]');
     if (!b) return;
@@ -1004,6 +1010,36 @@ function cinemaStart(count) {
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+}
+
+function cinemaBigStart(count) {
+  const box = document.getElementById('cinemaBig');
+  if (!box) return;
+  box.hidden = false;
+  const n = Math.max(0, Math.min(60, Number(count) || 0));
+  const dots = document.getElementById('cinDots2');
+  if (dots && !dots.childElementCount && n) {
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('i');
+      d.style.setProperty('--a', (360 / n) * i + 'deg');
+      d.style.animationDelay = 0.35 + i * 0.1 + 's';
+      dots.appendChild(d);
+    }
+  }
+  const el = document.getElementById('cinNum2');
+  if (!el) return;
+  const dur = 1300, t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur);
+    el.textContent = String(Math.round(n * (1 - Math.pow(1 - k, 3))));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function cinemaBigClose() {
+  const box = document.getElementById('cinemaBig');
+  if (box) box.hidden = true;
 }
 
 function cinemaDismiss() {

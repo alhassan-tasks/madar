@@ -253,8 +253,15 @@ button{font-family:inherit;cursor:pointer}
 }
 
 /* ---------- الشاشة السينمائية: كحلي + ذهبي، حركة خفيفة، بدون أي مكتبات ---------- */
-#cinema{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;
-  background:#0a0f2a;color:#fff;animation:cinAway .9s ease 3.4s forwards}
+.cinema-stage{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;
+  background:#0a0f2a;color:#fff}
+#cinema{z-index:10000;animation:cinAway .9s ease 3.4s forwards}
+#cinemaBig{z-index:9000}
+#cinemaBig[hidden]{display:none}
+.cin-back{position:absolute;top:14px;inset-inline-start:14px;z-index:2;font-family:inherit;font-size:13px;
+  font-weight:700;padding:9px 16px;border-radius:11px;border:1px solid rgba(245,179,1,.55);
+  background:rgba(10,15,42,.65);color:#f5b301;cursor:pointer;backdrop-filter:blur(6px)}
+.cin-back:hover{background:rgba(245,179,1,.16)}
 #cinema.gone{display:none}
 .cin-bg{position:absolute;inset:-20%;background:
   radial-gradient(60% 50% at 50% 18%,rgba(245,179,1,.16),transparent 70%),
