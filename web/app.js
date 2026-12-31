@@ -461,8 +461,9 @@ function renderPayroll() {
         <td class="num" data-label="غياب">${started ? r.absent : '<span class="muted-cell">—</span>'}</td>
         <td class="num" data-label="خصم">${started ? money(r.fee) : '<span class="muted-cell">—</span>'}</td>
         <td class="num" data-label="الصافي"><b>${started ? money(r.net) : money(r.salary)}</b></td>
+        <td class="acts"><button class="btn link" data-stmt="${esc(r.staffId)}" type="button">كشف الشهر</button></td>
       </tr>`).join('')
-    : `<tr><td colspan="7" class="muted-cell">مفيش موظفين على القايمة.</td></tr>`;
+    : `<tr><td colspan="8" class="muted-cell">مفيش موظفين على القايمة.</td></tr>`;
   if ($('payrollNote')) {
     $('payrollNote').textContent = started
       ? `الجمعة إجازة مدفوعة (مش غياب). الغياب بيتخصم عنه ${p.feePerDay} جنيه، والراتب ${p.salary} جنيه في الشهر. الحساب من ${p.from} لـ ${p.to}.`
@@ -750,6 +751,12 @@ document.addEventListener('DOMContentLoaded', () => {
     renderAdmin();
   });
   if ($('btnPayrollPrint')) $('btnPayrollPrint').addEventListener('click', () => printReport('payroll'));
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-stmt]');
+    if (!b) return;
+    const url = `/api/admin/statement?month=${encodeURIComponent(MONTH)}&staff=${encodeURIComponent(b.dataset.stmt)}`;
+    window.open(url, '_blank');
+  });
   $('btnDayPrint').addEventListener('click', () => printReport('day'));
   $('btnShareReport').addEventListener('click', async (e) => {
     const btn = e.currentTarget;

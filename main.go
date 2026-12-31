@@ -174,6 +174,7 @@ func main() {
 	mux.HandleFunc("PUT /api/settings", a.handleSettingsSave)
 	mux.HandleFunc("GET /api/admin/feed", a.handleFeed)
 	mux.HandleFunc("GET /api/admin/report", a.handleReport)
+	mux.HandleFunc("GET /api/admin/statement", a.handleStatement)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]any{"ok": true, "store": a.store.Kind()})
 	})

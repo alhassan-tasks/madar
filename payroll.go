@@ -39,17 +39,16 @@ func buildPayroll(staff []Staff, recs []Record, month, today string, st Settings
 	if today < end {
 		end = today
 	}
-	if end < start {
-		out.To = ""
-		out.StartedYet = false
-		out.Salary = defaultSalary
-		return out
+	started := end >= start
+	if started {
+		out.From, out.To, out.StartedYet = start, end, true
+	} else {
+		out.From, out.To, out.StartedYet = start, "", false
 	}
-	out.From, out.To, out.StartedYet = start, end, true
 
 	// الأيام اللي على الموظفين حضورها: كل يوم في المدى ما عدا الجمعة.
 	var workdays []string
-	for d := start; d <= end; {
+	for d := start; started && d <= end; {
 		t, err := time.Parse("2006-01-02", d)
 		if err != nil {
 			break

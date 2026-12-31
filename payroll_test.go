@@ -32,8 +32,11 @@ func TestPayrollMidMonthAndBeforeStart(t *testing.T) {
 		t.Fatalf("mid-month row = %+v", p.Rows[0])
 	}
 	before := buildPayroll(staff, nil, "2026-12", "2027-01-31", st)
-	if before.StartedYet || len(before.Rows) != 0 {
+	if before.StartedYet {
 		t.Fatalf("December must not count: %+v", before)
+	}
+	if len(before.Rows) != 1 || before.Rows[0].WorkDays != 0 || before.Rows[0].Absent != 0 || before.Rows[0].Net != 3000 {
+		t.Fatalf("before-start rows = %+v", before.Rows)
 	}
 }
 
