@@ -1,43 +1,53 @@
-/* مدار — service worker بسيط: بيفتح التطبيق من الكاش لو النت قطع،
-   وبيجيب البيانات دايمًا من السيرفر (مفيش تخزين لأي رد API). */
-const CACHE = 'madar-v1';
+/* مدار — service worker.
+   القاعدة: لو فيه نت، هات آخر نسخة من السيرفر دايمًا (عشان أي تحديث يوصل
+   فورًا). الكاش للطوارئ بس: يفتح الواجهة لو النت قطع. مفيش أي رد من /api
+   بيتخزن أبدًا. */
+const CACHE = 'madar-v2';
 const SHELL = [
   '/', '/index.html', '/style.css', '/app.js', '/manifest.json',
   '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
+
+function isCode(url) {
+  return url.pathname === '/' || url.pathname === '/index.html' ||
+    /\.(js|css|json|webmanifest)$/.test(url.pathname);
+}
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;      // البيانات دايمًا من السيرفر
-  if (url.pathname.endsWith('.apk')) return;         // ملفات التحميل دايمًا من السيرفر
+  if (url.pathname.startsWith('/api/')) return;   // البيانات دايمًا من السيرفر
+  if (url.pathname.endsWith('.apk')) return;      // ملفات التحميل دايمًا من السيرفر
 
-  if (req.mode === 'navigate') {
+  // الصفحة والكود: من الشبكة الأول، والكاش لو الشبكة وقعت.
+  if (req.mode === 'navigate' || isCode(url)) {
     e.respondWith(
       fetch(req).then((res) => {
         const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put('/', copy)).catch(() => {});
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
         return res;
-      }).catch(() => caches.match('/').then((r) => r || offline()))
+      }).catch(() => caches.match(req).then((hit) => hit || caches.match('/')).then((hit) => hit || offline()))
     );
     return;
   }
 
-  // الكاش الأول وبعدين تحديث في الخلفية — عشان أي تحديث للسيرفر يوصل
-  // من غير ما حد يمسك نسخة قديمة للأبد.
+  // الصور والأصول الثابتة: من الكاش بسرعة، وتحديث في الخلفية.
   e.respondWith(
     caches.match(req).then((hit) => {
       const net = fetch(req).then((res) => {
