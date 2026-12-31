@@ -137,7 +137,10 @@ button{font-family:inherit;cursor:pointer}
 .subtab{border:1.5px solid var(--line);background:#fff;color:var(--ink-2);border-radius:12px;
   padding:9px 16px;font-size:14px;font-weight:800}
 .subtab.is-on{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 6px 16px -8px rgba(31,42,107,.9)}
-.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+
+.subtab-cinema{display:inline-flex;align-items:center;gap:6px;border-color:rgba(245,179,1,.6);background:linear-gradient(180deg,#1b2452,#0e1330);color:#f5b301;font-weight:800}
+.subtab-cinema .cin-ico{width:16px;height:16px;fill:currentColor;flex:none}
+.subtab-cinema.is-on{background:linear-gradient(180deg,#f5b301,#d99a00);border-color:#f5b301;color:#141a38;box-shadow:0 6px 16px -8px rgba(245,179,1,.9)}.toolbar{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
 .date-input{border:1px solid var(--line);border-radius:11px;padding:9px 12px;background:#fff;font-family:inherit;font-size:14px}
 .table-wrap{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);overflow:auto}
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
