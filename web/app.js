@@ -526,6 +526,7 @@ function renderAdmin() {
   $('view-today').hidden = REP !== 'day';
   $('view-month').hidden = REP !== 'month';
   $('view-payroll').hidden = AVIEW !== 'payroll';
+  $('view-office').hidden = AVIEW !== 'office';
   $('view-staff').hidden = AVIEW !== 'staff';
   $('view-place').hidden = AVIEW !== 'place';
   $('view-account').hidden = AVIEW !== 'account';
@@ -534,6 +535,7 @@ function renderAdmin() {
   if (AVIEW === 'report' && REP === 'month') renderMonthAdmin();
   if (AVIEW === 'cinema') cinemaBigStart((S && S.presentCount) || 0);
   else cinemaBigClose();
+  if (AVIEW === 'office') renderOffice();
   if (AVIEW === 'payroll') renderPayroll();
   if (AVIEW === 'staff') renderStaffAdmin();
   if (AVIEW === 'place') renderPlace();
@@ -1012,6 +1014,43 @@ function cinemaStart(count, total) {
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
+}
+
+function renderOffice() {
+  const box = document.getElementById('officePlan');
+  if (!box || !S) return;
+  const staff = (S.staff || []).filter((s) => s.active);
+  const byId = {};
+  (S.dayRecords || []).forEach((r) => { byId[r.staffId] = r; });
+  const friday = weekdayOf(S.today) === 'الجمعة';
+  let present = 0;
+  box.innerHTML = staff.map((s, i) => {
+    const r = byId[s.id];
+    let cls = 'absent', st = 'غايب', t = '';
+    if (r && r.in) {
+      if (r.out) { cls = 'out'; st = 'انصرف'; t = cairoTime(r.out.at); }
+      else { cls = 'in'; st = 'حاضر'; t = cairoTime(r.in.at); present++; }
+    } else if (friday) { cls = 'off'; st = 'إجازة'; }
+    const initial = (s.name || '?').trim().charAt(0);
+    return `<div class="desk ${cls}" style="animation-delay:${(i * 0.06).toFixed(2)}s">
+      <span class="dnum">${i + 1}</span>
+      <div class="scene">
+        ${cls === 'in' ? `<div class="person">${esc(initial)}<i class="dot"></i></div>` : ''}
+        <div class="dsk"><i class="top"><i class="mon"></i><i class="plate"></i></i><i class="edge"></i></div>
+        <i class="leg l"></i><i class="leg r"></i>
+        <div class="chair"></div>
+        ${cls === 'absent' ? '<i class="xmark"></i>' : ''}
+      </div>
+      <div class="nm">${esc(s.name)}</div>
+      <div class="st">${st}${t ? ' · ' + t : ''}</div>
+    </div>`;
+  }).join('') || '<p class="hint">مفيش موظفين فعّالين على المكتب.</p>';
+  const now = document.getElementById('officeNow');
+  if (now) now.textContent = String(typeof S.presentCount === 'number' ? S.presentCount : present);
+  const tot = document.getElementById('officeTotal');
+  if (tot) tot.textContent = String(staff.length);
+  const d = document.getElementById('officeDate');
+  if (d) d.textContent = fmtDay(S.today) + (friday ? ' · إجازة أسبوعية' : '');
 }
 
 function cinemaCards() {

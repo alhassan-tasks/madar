@@ -161,6 +161,7 @@
 <!-- ============ the manager screen ============ -->
 <main id="screen-admin" class="wrap" hidden>
   <nav class="subtabs" aria-label="أقسام لوحة المدير">
+    <button class="subtab subtab-office" data-view="office" type="button" aria-label="شاشة المكتب"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v2H3zM4 10h2v7H4zm14 0h2v7h-2zM4 15h16v2H4z"/></svg>المكتب</button>
     <button class="subtab subtab-cinema" data-view="cinema" type="button" aria-label="شاشة مدار السينمائية"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C7 5 2.7 8 1 12c1.7 4 6 7 11 7s9.3-3 11-7c-1.7-4-6-7-11-7Zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9Z"/><circle cx="12" cy="12" r="2.3"/></svg>مدار</button>
     <button class="subtab is-on" data-view="report" type="button">التقرير</button>
     <button class="subtab" data-view="payroll" type="button">الرواتب</button>
@@ -252,6 +253,18 @@
       </table>
     </div>
     <p class="hint" id="payrollNote">الجمعة إجازة أسبوعية مدفوعة — مش بتتحسب غياب ومش بتتخصم. الغياب بيتخصم عنه ١٠٠ جنيه، والراتب الأساسي ٣٠٠٠ جنيه في الشهر. الحساب بيبدأ من ١ يناير ٢٠٢٧، وأي بيانات قبل كده مش بتتحسب.</p>
+  </section>
+
+
+  <section id="view-office" hidden>
+    <div class="office-head">
+      <div class="office-count"><b id="officeNow">0</b><span>حاضر دلوقتي من <b id="officeTotal">0</b></span></div>
+      <div class="office-date" id="officeDate"></div>
+    </div>
+    <div class="office-wrap">
+      <div class="office-plan" id="officePlan"></div>
+    </div>
+    <p class="hint">المكتب بيتحدّث لوحده مع كل حضور أو انصراف.</p>
   </section>
 
   <section id="view-staff" hidden>
