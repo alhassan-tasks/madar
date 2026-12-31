@@ -1121,7 +1121,7 @@ function office3dBuild(T) {
 
   const scene = new T.Scene();
   const aspect = w / h;
-  const halfH = 2.62;
+  const halfH = 2.98;
   const cam = new T.OrthographicCamera(-halfH * aspect, halfH * aspect, halfH, -halfH, 0.1, 100);
   cam.position.set(6.2, 6.8, 6.2);
   cam.lookAt(0, 0.15, 0);
@@ -1187,8 +1187,8 @@ function office3dBuild(T) {
 
 function office3dDesk(T) {
   const g = new T.Group();
-  const wood = office3dMat(T, 0xe9edf9, 0.6, 0.05);
-  const metal = office3dMat(T, 0xb9c2dd, 0.5, 0.3);
+  const wood = office3dMat(T, 0xf2e6cd, 0.7, 0.04);
+  const metal = office3dMat(T, 0xc9b48c, 0.6, 0.2);
   const gold = office3dMat(T, 0xf5b301, 0.35, 0.5);
   const top = new T.Mesh(new T.BoxGeometry(1.42, 0.09, 0.8), wood);
   top.position.y = 0.74; top.castShadow = true; top.receiveShadow = true; g.add(top);
@@ -1372,7 +1372,7 @@ function office3dResize() {
   O3.renderer.setSize(w, h, false);
   O3.renderer.domElement.style.height = h + 'px';
   const aspect = w / h;
-  const halfH = 2.62;
+  const halfH = 2.98;
   O3.cam.left = -halfH * aspect; O3.cam.right = halfH * aspect;
   O3.cam.top = halfH; O3.cam.bottom = -halfH;
   O3.cam.updateProjectionMatrix();
