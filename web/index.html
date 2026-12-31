@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="/style.css">
 <style>
 /* شاشة الافتتاح: تظهر مع أول رسم للصفحة، قبل أي سكربت، وتنسحب لوحدها. */
+#boot{animation:bootAway .5s ease 4s forwards}
+@keyframes bootAway{to{opacity:0;visibility:hidden;pointer-events:none}}
 #splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;text-align:center;
   background:linear-gradient(170deg,#1f2a6b 0%,#161f52 62%,#0f1638 100%);
   animation:splashAway .6s ease 1.9s forwards}
@@ -19,6 +21,7 @@
 #splash .splash-mark{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;
   background:rgba(255,255,255,.08);border:1px solid rgba(245,179,1,.45)}
 #splash .splash-mark svg{width:34px;height:34px}
+#splash .splash-hint{margin-top:6px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.62)}
 #splash h1{margin:0;font-size:30px;line-height:1.35;font-weight:800;color:#fff;letter-spacing:.2px}
 #splash .rule{width:64px;height:3px;border-radius:3px;background:#f5b301}
 #splash p{margin:0;font-size:17px;font-weight:700;color:#f5b301;letter-spacing:.4px}
@@ -36,6 +39,7 @@
     <h1>مدار ترحب بكم</h1>
     <span class="rule" aria-hidden="true"></span>
     <p>مدار تبنى ديار</p>
+    <span class="splash-hint">لو الشاشة فضلت فاضية، حدّث الصفحة</span>
   </div>
 </div>
 <div class="print-head" id="printHead"></div>
@@ -61,7 +65,7 @@
 
 <!-- ============ the employee screen ============ -->
 <main id="screen-checkin" class="wrap">
-  <section class="card punch-card" id="empLoginCard" hidden>
+  <section class="card punch-card" id="empLoginCard">
     <h2 class="card-title">دخول الموظف</h2>
     <p class="hint">اكتب اسم الدخول وكلمة المرور اللي المدير اداهم لك. هتفضل داخل على الموبايل ده، مش هتكتبهم كل مرة.</p>
     <p class="hint"><b>لو انت المدير:</b> اكتب بريدك الإلكتروني في خانة «اسم الدخول» بنفس كلمة المرور — هتفتح لوحة المدير على طول.</p>
@@ -75,6 +79,8 @@
     </div>
     <p class="form-error" id="empLoginError" hidden></p>
     <div class="toolbar"><button class="btn primary" id="btnEmpLogin" type="button">دخول</button></div>
+    <p class="hint" style="margin-top:10px">لو الشاشة فضلت فاضية أو الزرار مش بيعمل حاجة، اعمل تحديث للصفحة (اسحب لتحت).</p>
+    <noscript><p class="form-error" style="display:block">الجافاسكربت مقفول في المتصفح، والصفحة محتاجاه عشان تدخل. فعّله أو افتح الصفحة في متصفح تاني.</p></noscript>
   </section>
 
   <section class="card punch-card" id="empPunchCard" hidden>

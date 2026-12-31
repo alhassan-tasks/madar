@@ -146,17 +146,10 @@ func main() {
 	// تحميل التطبيق: ملف مباشر من نفس السيرفر، بنوع أندرويد واسم ملف واضح،
 	// عشان يفتح تنزيل مش صفحة.
 	mux.HandleFunc("GET /madar.apk", func(w http.ResponseWriter, r *http.Request) {
-		b, err := fs.ReadFile(sub, "madar.apk")
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Content-Type", "application/vnd.android.package-archive")
-		w.Header().Set("Content-Disposition", `attachment; filename="madar.apk"`)
-		w.Header().Set("Cache-Control", "no-cache")
-		w.Header().Set("Content-Length", strconv.Itoa(len(b)))
-		w.WriteHeader(http.StatusOK)
-		w.Write(b)
+		serveAPK(w, sub, "madar.apk")
+	})
+	mux.HandleFunc("GET /madar-1.2.apk", func(w http.ResponseWriter, r *http.Request) {
+		serveAPK(w, sub, "madar-1.2.apk")
 	})
 
 	mux.HandleFunc("GET /api/state", a.handleState)
@@ -220,4 +213,19 @@ func main() {
 	if err := srv.ListenAndServe(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// serveAPK sends the app file as a download, never as a page.
+func serveAPK(w http.ResponseWriter, sub fs.FS, name string) {
+	b, err := fs.ReadFile(sub, name)
+	if err != nil {
+		http.Error(w, "404 page not found", http.StatusNotFound)
+		return
+	}
+	w.Header().Set("Content-Type", "application/vnd.android.package-archive")
+	w.Header().Set("Content-Disposition", `attachment; filename="`+name+`"`)
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+	w.WriteHeader(http.StatusOK)
+	w.Write(b)
 }
