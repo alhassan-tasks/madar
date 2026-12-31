@@ -208,7 +208,7 @@ td.c,th.c{text-align:center}
 .sum{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
 .sum div{flex:1;min-width:96px;border:1px solid #dde2f0;border-radius:9px;padding:6px 10px;background:#f7f9ff}
 .sum span{display:block;font-size:11px;color:#6b7391}
-.sum b{display:block;font-size:16px;color:#1f2a6b;margin-top:2px}
+.sum b{display:block;font-size:15px;color:#1f2a6b;margin-top:2px;white-space:nowrap}
 .sum .net{background:#eef7f1;border-color:#bfe3cd}
 .sum .net b{color:#12855a}
 .sign{display:flex;gap:40px;margin-top:16px}
