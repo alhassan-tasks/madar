@@ -1022,8 +1022,8 @@ function cinemaStart(count, total) {
 
 /* ===== المكتب 3D ===== */
 const O3_CDN = [
-  'https://unpkg.com/three@0.160.0/build/three.module.js',
-  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js'
+  'https://unpkg.com/three@0.160.0/build/three.module.min.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js'
 ];
 const O3_COLORS = ['#2bb673', '#4f7cff', '#b06bff', '#ff7a59', '#00b8b8', '#e05d8a', '#7ac74f', '#f5b301'];
 let O3 = null, o3busy = false, o3forced2d = false;
