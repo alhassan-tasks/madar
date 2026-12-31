@@ -146,6 +146,7 @@ function clearOpError() {
 
 /* ------------------------------ state ------------------------------ */
 async function load(force) {
+  const _cin = true;
   const p = new URLSearchParams();
   if (DAY) p.set('day', DAY);
   if (MONTH) p.set('month', MONTH);
@@ -156,6 +157,14 @@ async function load(force) {
   S = data;
   DAY = data.day;
   MONTH = data.month;
+  if (typeof data.staffCount === 'number' && data.staffCount > 0) {
+    try { localStorage.setItem('madar_staff_count', String(data.staffCount)); } catch (e) {}
+    const num = document.getElementById('cinNum');
+    const box = document.getElementById('cinema');
+    if (num && box && !box.classList.contains('gone') && Number(num.textContent) !== data.staffCount) {
+      cinemaStart(data.staffCount);
+    }
+  }
   render();
 }
 
@@ -708,6 +717,7 @@ function initInstall() {
 
 /* ------------------------------ wiring ------------------------------ */
 document.addEventListener('DOMContentLoaded', () => {
+  cinemaInit();
   $('btnIn').addEventListener('click', (e) => mark('in', e.currentTarget));
   $('btnOut').addEventListener('click', (e) => mark('out', e.currentTarget));
 
@@ -968,6 +978,49 @@ document.addEventListener('DOMContentLoaded', () => {
   initInstall();
   boot();
 });
+
+/* ---------- الشاشة السينمائية: العدّاد والحلقة ---------- */
+function cinemaStart(count) {
+  const box = document.getElementById('cinema');
+  if (!box) return;
+  const n = Math.max(0, Math.min(60, Number(count) || 0));
+  const dots = document.getElementById('cinDots');
+  if (dots && !dots.childElementCount && n) {
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('i');
+      d.style.setProperty('--a', (360 / n) * i + 'deg');
+      d.style.animationDelay = 0.55 + i * 0.11 + 's';
+      dots.appendChild(d);
+    }
+  }
+  const el = document.getElementById('cinNum');
+  const word = document.getElementById('cinWord');
+  if (word) word.textContent = n === 1 ? 'موظف' : n === 2 ? 'موظفين' : 'موظفين';
+  if (!el) return;
+  const dur = 1300, t0 = performance.now();
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur);
+    el.textContent = String(Math.round(n * (1 - Math.pow(1 - k, 3))));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+function cinemaDismiss() {
+  const box = document.getElementById('cinema');
+  if (!box || box.classList.contains('gone')) return;
+  box.classList.add('gone');
+}
+
+function cinemaInit() {
+  const box = document.getElementById('cinema');
+  if (!box) return;
+  box.addEventListener('click', cinemaDismiss);
+  setTimeout(cinemaDismiss, 4400);
+  let last = 0;
+  try { last = Number(localStorage.getItem('madar_staff_count') || 0); } catch (e) {}
+  cinemaStart(last || 5);
+}
 
 async function boot() {
   const bt = $('boot');

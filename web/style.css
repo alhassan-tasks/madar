@@ -251,3 +251,59 @@ button{font-family:inherit;cursor:pointer}
   .tbl .map{color:#000;text-decoration:none}
   .counts{display:none}
 }
+
+/* ---------- الشاشة السينمائية: كحلي + ذهبي، حركة خفيفة، بدون أي مكتبات ---------- */
+#cinema{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;overflow:hidden;
+  background:#0a0f2a;color:#fff;animation:cinAway .9s ease 3.4s forwards}
+#cinema.gone{display:none}
+.cin-bg{position:absolute;inset:-20%;background:
+  radial-gradient(60% 50% at 50% 18%,rgba(245,179,1,.16),transparent 70%),
+  radial-gradient(70% 60% at 50% 105%,rgba(31,42,107,.9),transparent 72%),
+  linear-gradient(170deg,#101a45 0%,#0a0f2a 55%,#060a1c 100%);
+  animation:cinBreathe 7s ease-in-out infinite alternate}
+.cin-stars{position:absolute;inset:0;opacity:.5;
+  background-image:radial-gradient(1.6px 1.6px at 20% 30%,rgba(255,255,255,.55),transparent 60%),
+    radial-gradient(1.4px 1.4px at 72% 22%,rgba(255,255,255,.45),transparent 60%),
+    radial-gradient(1.8px 1.8px at 38% 74%,rgba(245,179,1,.6),transparent 60%),
+    radial-gradient(1.3px 1.3px at 84% 66%,rgba(255,255,255,.4),transparent 60%),
+    radial-gradient(1.5px 1.5px at 12% 82%,rgba(255,255,255,.35),transparent 60%);
+  animation:cinTwinkle 5.5s ease-in-out infinite alternate}
+.cin-inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 24px;text-align:center}
+.cin-ring{position:relative;width:min(56vw,240px);aspect-ratio:1;display:grid;place-items:center}
+.cin-ring::before,.cin-ring::after{content:"";position:absolute;inset:0;border-radius:50%}
+.cin-ring::before{border:1.5px solid rgba(245,179,1,.22)}
+.cin-ring::after{inset:14%;border:1px solid rgba(245,179,1,.12)}
+.cin-arc{position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,transparent 0 78%,rgba(245,179,1,.85) 92%,transparent 100%);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));
+  mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px));
+  animation:cinSpin 4.2s linear infinite}
+.cin-arc.a2{inset:14%;animation-duration:6.5s;animation-direction:reverse;opacity:.55}
+.cin-dots{position:absolute;inset:0}
+.cin-dots i{position:absolute;top:50%;left:50%;width:9px;height:9px;margin:-4.5px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#ffe9a8,#f5b301 60%,#b98200);
+  box-shadow:0 0 10px rgba(245,179,1,.8);opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * min(28vw,120px))) scale(.2);
+  animation:cinDot .55s cubic-bezier(.2,1.4,.4,1) forwards}
+.cin-count{position:relative;display:flex;flex-direction:column;align-items:center;line-height:1}
+.cin-count b{font-size:clamp(44px,13vw,68px);font-weight:800;color:#fff;letter-spacing:1px;
+  text-shadow:0 0 26px rgba(245,179,1,.35)}
+.cin-count span{font-size:13px;font-weight:700;color:#f5b301;letter-spacing:2px;margin-top:6px}
+.cin-title{margin:2px 0 0;font-size:clamp(40px,15vw,74px);font-weight:800;letter-spacing:6px;
+  background:linear-gradient(180deg,#fff 20%,#ffe9a8 55%,#f5b301 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 24px rgba(245,179,1,.25))}
+.cin-sub{margin:0;font-size:clamp(14px,4.2vw,19px);font-weight:700;color:#e7ebff;opacity:.92;letter-spacing:1px}
+.cin-sub::after{content:"";display:block;width:64px;height:3px;margin:12px auto 0;border-radius:3px;
+  background:linear-gradient(90deg,transparent,#f5b301,transparent)}
+.cin-hint{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:12px;color:rgba(255,255,255,.45)}
+@keyframes cinAway{to{opacity:0;visibility:hidden;pointer-events:none}}
+@keyframes cinBreathe{from{transform:scale(1)}to{transform:scale(1.06)}}
+@keyframes cinTwinkle{from{opacity:.35}to{opacity:.65}}
+@keyframes cinSpin{to{transform:rotate(360deg)}}
+@keyframes cinDot{to{opacity:1;transform:rotate(var(--a)) translateY(calc(-1 * min(28vw,120px))) scale(1)}}
+@media (prefers-reduced-motion:reduce){
+  #cinema{animation-duration:.01s}
+  .cin-arc,.cin-bg,.cin-stars{animation:none}
+  .cin-dots i{animation-duration:.01s;opacity:1}
+}
+@media print{#cinema{display:none}}

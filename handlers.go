@@ -163,6 +163,9 @@ type stateOut struct {
 	MonthRecs  any    `json:"monthRecords,omitempty"`
 	Settings   any    `json:"settings,omitempty"`
 	Payroll    any    `json:"payroll,omitempty"`
+	// StaffCount is the only thing the opening screen needs, and the only
+	// thing an anonymous visitor is told about the team.
+	StaffCount int `json:"staffCount"`
 }
 
 func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
@@ -191,6 +194,16 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 		IsManager:  signedIn,
 		IsEmployee: isEmployee && !signedIn,
 		NeedsSetup: n == 0,
+	}
+
+	if all, err := a.store.ListStaff(); err == nil {
+		n := 0
+		for _, st := range all {
+			if st.Active {
+				n++
+			}
+		}
+		out.StaffCount = n
 	}
 
 	if signedIn {
