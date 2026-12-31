@@ -184,40 +184,40 @@ const stmtTmplSrc = `<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>كشف {{.Name}} — {{.MonthName}}</title>
 <style>
-@page{size:A4;margin:12mm}
+@page{size:A4;margin:9mm 10mm}
 *{box-sizing:border-box}
 body{margin:0;background:#eef1f8;font-family:"Segoe UI",Tahoma,"Noto Kufi Arabic",system-ui,sans-serif;color:#161d3d}
-.sheet{background:#fff;width:210mm;min-height:297mm;margin:14px auto;padding:14mm 12mm;box-shadow:0 4px 24px rgba(22,29,61,.14)}
+.sheet{background:#fff;width:210mm;min-height:297mm;margin:14px auto;padding:12mm 11mm;box-shadow:0 4px 24px rgba(22,29,61,.14)}
 .head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2.5px solid #1f2a6b;padding-bottom:10px}
 .brand{font-size:22px;font-weight:800;color:#1f2a6b;letter-spacing:.5px}
 .brand span{display:block;font-size:11.5px;font-weight:600;color:#6b7391;letter-spacing:0}
 .title{text-align:left}
 .title b{display:block;font-size:15px;color:#1f2a6b}
 .title i{display:block;font-style:normal;font-size:11.5px;color:#6b7391;margin-top:3px}
-.who{display:flex;flex-wrap:wrap;gap:8px 22px;margin:12px 0 14px;font-size:12.5px}
+.who{display:flex;flex-wrap:wrap;gap:7px 16px;margin:10px 0 11px;font-size:12px}
 .who div{background:#f4f6fc;border:1px solid #e2e7f4;border-radius:9px;padding:7px 12px}
 .who b{color:#1f2a6b}
-table{width:100%;border-collapse:collapse;font-size:11.5px}
-thead th{background:#1f2a6b;color:#fff;font-weight:700;padding:7px 6px;text-align:right;border:1px solid #1f2a6b}
-tbody td{border:1px solid #dde2f0;padding:5.5px 6px;text-align:right}
+table{width:100%;border-collapse:collapse;font-size:10.5px}
+thead th{background:#1f2a6b;color:#fff;font-weight:700;padding:5px 6px;text-align:right;border:1px solid #1f2a6b}
+tbody td{border:1px solid #dde2f0;padding:3.2px 6px;text-align:right}
 tbody tr:nth-child(even) td{background:#fafbff}
 tbody tr.off td{background:#fff9e8;color:#8a6b00}
 tbody tr.absent td{background:#fdf1f1;color:#9b1c1c}
 tbody tr.future td{color:#9aa2bd}
 td.c,th.c{text-align:center}
-.sum{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
+.sum{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .sum div{flex:1;min-width:110px;border:1px solid #dde2f0;border-radius:10px;padding:9px 12px;background:#f7f9ff}
 .sum span{display:block;font-size:11px;color:#6b7391}
 .sum b{display:block;font-size:16px;color:#1f2a6b;margin-top:2px}
 .sum .net{background:#eef7f1;border-color:#bfe3cd}
 .sum .net b{color:#12855a}
-.sign{display:flex;gap:40px;margin-top:26px}
+.sign{display:flex;gap:40px;margin-top:22px}
 .sign div{flex:1;border-top:1.5px solid #9aa2bd;padding-top:8px;font-size:12px;color:#3b4467;text-align:center}
 .foot{margin-top:16px;font-size:10.5px;color:#8b93ad;text-align:center}
 .bar{position:fixed;top:12px;left:12px;display:flex;gap:8px}
 .bar button{font-family:inherit;font-size:13px;font-weight:700;padding:9px 16px;border-radius:10px;border:0;background:#1f2a6b;color:#fff;cursor:pointer}
 .bar button.g{background:#fff;color:#1f2a6b;border:1px solid #c9d1e6}
-@media print{body{background:#fff}.sheet{margin:0;box-shadow:none;width:auto;min-height:0;padding:0}.bar{display:none}tbody tr:nth-child(even) td{background:#fafbff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}thead th{background:#1f2a6b !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media print{body{background:#fff}.sheet{margin:0;box-shadow:none;width:auto;min-height:0;padding:0}thead{display:table-header-group}.bar{display:none}tbody tr:nth-child(even) td{background:#fafbff !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}thead th{background:#1f2a6b !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 <div class="bar"><button onclick="window.print()">طباعة / حفظ PDF</button><button class="g" onclick="window.close()">إغلاق</button></div>
 <div class="sheet">
