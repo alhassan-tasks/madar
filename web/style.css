@@ -253,7 +253,7 @@ button{font-family:inherit;cursor:pointer}
 .office-wrap::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.65;
   background-image:linear-gradient(rgba(31,42,107,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(31,42,107,.06) 1px,transparent 1px);
   background-size:24px 24px}
-.office-plan{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(152px,1fr));gap:12px}
+.office-plan{position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
 .desk{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px 9px;border-radius:14px;
   background:rgba(255,255,255,.9);border:1.5px solid rgba(31,42,107,.12);box-shadow:0 12px 22px -18px rgba(31,42,107,.9);
   animation:deskIn .45s both}
