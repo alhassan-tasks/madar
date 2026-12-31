@@ -10,8 +10,34 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f2a6b'/%3E%3Cellipse cx='16' cy='16' rx='10' ry='4.6' fill='none' stroke='%23f5b301' stroke-width='2' transform='rotate(-28 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3.1' fill='%23f5b301'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="stylesheet" href="/style.css">
+<style>
+/* شاشة الافتتاح: تظهر مع أول رسم للصفحة، قبل أي سكربت، وتنسحب لوحدها. */
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;text-align:center;
+  background:linear-gradient(170deg,#1f2a6b 0%,#161f52 62%,#0f1638 100%);
+  animation:splashAway .6s ease 1.9s forwards}
+#splash .splash-in{display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 28px}
+#splash .splash-mark{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;
+  background:rgba(255,255,255,.08);border:1px solid rgba(245,179,1,.45)}
+#splash .splash-mark svg{width:34px;height:34px}
+#splash h1{margin:0;font-size:30px;line-height:1.35;font-weight:800;color:#fff;letter-spacing:.2px}
+#splash .rule{width:64px;height:3px;border-radius:3px;background:#f5b301}
+#splash p{margin:0;font-size:17px;font-weight:700;color:#f5b301;letter-spacing:.4px}
+@keyframes splashAway{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{animation-duration:.01s}}
+@media print{#splash{display:none}}
+</style>
 </head>
 <body>
+<div id="splash" role="status" aria-label="مدار ترحب بكم">
+  <div class="splash-in">
+    <span class="splash-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><ellipse cx="16" cy="16" rx="10" ry="4.6" fill="none" stroke="#f5b301" stroke-width="2" transform="rotate(-28 16 16)"/><circle cx="16" cy="16" r="3.1" fill="#f5b301"/></svg>
+    </span>
+    <h1>مدار ترحب بكم</h1>
+    <span class="rule" aria-hidden="true"></span>
+    <p>مدار تبنى ديار</p>
+  </div>
+</div>
 <div class="print-head" id="printHead"></div>
 <div id="boot" class="boot" role="status"><div class="boot-ring"></div><p>جارٍ التحميل…</p></div>
 
