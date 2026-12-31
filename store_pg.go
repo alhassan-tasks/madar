@@ -73,6 +73,11 @@ CREATE TABLE IF NOT EXISTS madar.settings (
   is_set BOOLEAN NOT NULL DEFAULT FALSE
 );
 ALTER TABLE madar.settings ADD COLUMN IF NOT EXISTS report_at TEXT NOT NULL DEFAULT '21:00';
+ALTER TABLE madar.staff ADD COLUMN IF NOT EXISTS work_start TEXT NOT NULL DEFAULT '09:00';
+ALTER TABLE madar.staff ADD COLUMN IF NOT EXISTS work_end   TEXT NOT NULL DEFAULT '16:00';
+ALTER TABLE madar.staff ADD COLUMN IF NOT EXISTS salary     INTEGER NOT NULL DEFAULT 3000;
+ALTER TABLE madar.settings ADD COLUMN IF NOT EXISTS absent_fee   INTEGER NOT NULL DEFAULT 100;
+ALTER TABLE madar.settings ADD COLUMN IF NOT EXISTS payroll_from TEXT NOT NULL DEFAULT '2027-01-01';
 `
 
 // openPG opens the database and makes sure its schema is there. The free
@@ -173,13 +178,14 @@ func (s *pgStore) PruneSessions(now time.Time) error {
 
 func scanStaff(sc interface{ Scan(...any) error }) (Staff, error) {
 	var st Staff
-	err := sc.Scan(&st.ID, &st.Name, &st.Phone, &st.Username, &st.Active, &st.CreatedAt, &st.PassHash)
+	err := sc.Scan(&st.ID, &st.Name, &st.Phone, &st.Username, &st.Active, &st.CreatedAt, &st.PassHash,
+		&st.WorkStart, &st.WorkEnd, &st.Salary)
 	st.HasPassword = st.PassHash != ""
 	return st, err
 }
 
 func (s *pgStore) ListStaff() ([]Staff, error) {
-	rows, err := s.db.Query(`SELECT id, name, phone, username, active, created_at, pass_hash FROM madar.staff ORDER BY created_at`)
+	rows, err := s.db.Query(`SELECT id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary FROM madar.staff ORDER BY created_at`)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +202,7 @@ func (s *pgStore) ListStaff() ([]Staff, error) {
 }
 
 func (s *pgStore) StaffByID(id string) (Staff, error) {
-	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, username, active, created_at, pass_hash FROM madar.staff WHERE id = $1`, id))
+	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary FROM madar.staff WHERE id = $1`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Staff{}, errNotFound
 	}
@@ -204,8 +210,8 @@ func (s *pgStore) StaffByID(id string) (Staff, error) {
 }
 
 func (s *pgStore) CreateStaff(st Staff) (Staff, error) {
-	_, err := s.db.Exec(`INSERT INTO madar.staff (id, name, phone, username, active, created_at, pass_hash) VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-		st.ID, st.Name, st.Phone, st.Username, st.Active, st.CreatedAt, st.PassHash)
+	_, err := s.db.Exec(`INSERT INTO madar.staff (id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+		st.ID, st.Name, st.Phone, st.Username, st.Active, st.CreatedAt, st.PassHash, st.WorkStart, st.WorkEnd, st.Salary)
 	return st, err
 }
 
@@ -221,6 +227,17 @@ func (s *pgStore) UpdateStaff(id, name, phone, username string, active bool) (St
 }
 
 // SetStaffPassword stores a new password hash for one employee.
+func (s *pgStore) SetStaffPay(id, workStart, workEnd string, salary int) error {
+	res, err := s.db.Exec(`UPDATE madar.staff SET work_start=$2, work_end=$3, salary=$4 WHERE id=$1`, id, workStart, workEnd, salary)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return errNotFound
+	}
+	return nil
+}
+
 func (s *pgStore) SetStaffPassword(id, hash string) error {
 	res, err := s.db.Exec(`UPDATE madar.staff SET pass_hash=$2 WHERE id=$1`, id, hash)
 	if err != nil {
@@ -237,7 +254,7 @@ func (s *pgStore) StaffByUsername(username string) (Staff, error) {
 	if strings.TrimSpace(username) == "" {
 		return Staff{}, errNotFound
 	}
-	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, username, active, created_at, pass_hash FROM madar.staff WHERE lower(username) = lower($1)`, strings.TrimSpace(username)))
+	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary FROM madar.staff WHERE lower(username) = lower($1)`, strings.TrimSpace(username)))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Staff{}, errNotFound
 	}
@@ -403,13 +420,19 @@ func (s *pgStore) DeleteRecord(id string) error {
 
 func (s *pgStore) GetSettings() (Settings, error) {
 	var st Settings
-	err := s.db.QueryRow(`SELECT lat, lon, radius, is_set, report_at FROM madar.settings WHERE id = 'company'`).
-		Scan(&st.Lat, &st.Lon, &st.Radius, &st.Set, &st.ReportAt)
+	err := s.db.QueryRow(`SELECT lat, lon, radius, is_set, report_at, absent_fee, payroll_from FROM madar.settings WHERE id = 'company'`).
+		Scan(&st.Lat, &st.Lon, &st.Radius, &st.Set, &st.ReportAt, &st.AbsentFee, &st.PayrollFrom)
 	if errors.Is(err, sql.ErrNoRows) {
-		return Settings{Radius: 150, ReportAt: "21:00"}, nil
+		return Settings{Radius: 150, ReportAt: "21:00", AbsentFee: 100, PayrollFrom: defaultPayrollFrom}, nil
 	}
 	if st.ReportAt == "" {
 		st.ReportAt = "21:00"
+	}
+	if st.AbsentFee <= 0 {
+		st.AbsentFee = 100
+	}
+	if st.PayrollFrom == "" {
+		st.PayrollFrom = defaultPayrollFrom
 	}
 	return st, err
 }
@@ -418,9 +441,15 @@ func (s *pgStore) SaveSettings(st Settings) error {
 	if st.ReportAt == "" {
 		st.ReportAt = "21:00"
 	}
-	_, err := s.db.Exec(`INSERT INTO madar.settings (id, lat, lon, radius, is_set, report_at) VALUES ('company',$1,$2,$3,$4,$5)
-		ON CONFLICT (id) DO UPDATE SET lat=$1, lon=$2, radius=$3, is_set=$4, report_at=$5`,
-		st.Lat, st.Lon, st.Radius, st.Set, st.ReportAt)
+	if st.AbsentFee <= 0 {
+		st.AbsentFee = 100
+	}
+	if st.PayrollFrom == "" {
+		st.PayrollFrom = defaultPayrollFrom
+	}
+	_, err := s.db.Exec(`INSERT INTO madar.settings (id, lat, lon, radius, is_set, report_at, absent_fee, payroll_from) VALUES ('company',$1,$2,$3,$4,$5,$6,$7)
+		ON CONFLICT (id) DO UPDATE SET lat=$1, lon=$2, radius=$3, is_set=$4, report_at=$5, absent_fee=$6, payroll_from=$7`,
+		st.Lat, st.Lon, st.Radius, st.Set, st.ReportAt, st.AbsentFee, st.PayrollFrom)
 	return err
 }
 

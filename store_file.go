@@ -204,6 +204,20 @@ func (s *fileStore) UpdateStaff(id, name, phone, username string, active bool) (
 	return Staff{}, errNotFound
 }
 
+func (s *fileStore) SetStaffPay(id, workStart, workEnd string, salary int) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.d.Staff {
+		if s.d.Staff[i].ID == id {
+			s.d.Staff[i].WorkStart = workStart
+			s.d.Staff[i].WorkEnd = workEnd
+			s.d.Staff[i].Salary = salary
+			return s.save()
+		}
+	}
+	return errNotFound
+}
+
 func (s *fileStore) SetStaffPassword(id, hash string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

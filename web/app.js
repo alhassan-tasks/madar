@@ -364,9 +364,12 @@ function renderTodayAdmin() {
     const outT = r && r.out ? cairoTime(r.out.at) : '';
     const hours = r ? hoursText(r.in && r.in.at, r.out && r.out.at) : '';
     const dist = r && typeof r.dist === 'number' && r.dist >= 0 ? `${Math.round(r.dist)} م` : '';
-    const sub = [hours, dist].filter(Boolean).join(' · ');
+    const shift = s.workStart && s.workEnd ? `${s.workStart} – ${s.workEnd}` : '';
+    const late = r && r.in && s.workStart && cairoTime(r.in.at) > s.workStart;
+    const sub = [shift, late ? 'متأخر' : '', hours, dist].filter(Boolean).join(' · ');
+    const lateTag = late ? ' <span class="off">متأخر</span>' : '';
     return `<tr>
-      <td data-label="الموظف"><b class="nm">${esc(s.name)}</b>${s.active ? '' : ' <span class="off">(موقوف)</span>'}${sub ? `<span class="sub">${sub}</span>` : ''}</td>
+      <td data-label="الموظف"><b class="nm">${esc(s.name)}</b>${s.active ? '' : ' <span class="off">(موقوف)</span>'}${lateTag}${sub ? `<span class="sub">${sub}</span>` : ''}</td>
       <td class="num" data-label="حضور">${inT || '<span class="muted-cell">—</span>'}</td>
       <td class="num" data-label="انصراف">${outT || '<span class="muted-cell">—</span>'}</td>
       <td data-label="المكان">${placeCell(r)}</td>
@@ -403,15 +406,25 @@ function monthStats() {
 function renderMonthAdmin() {
   $('monthPick').value = MONTH;
   const rows = monthStats();
+  const pay = {};
+  ((S.payroll && S.payroll.rows) || []).forEach((p) => { pay[p.staffId] = p; });
+  const started = S.payroll && S.payroll.startedYet;
   $('monthBody').innerHTML = rows.length
-    ? rows.map((r) => `<tr>
+    ? rows.map((r) => {
+        const p = pay[r.staff.id];
+        const money = (v) => (v === undefined || !started ? '<span class="muted-cell">—</span>' : `${v} ج`);
+        return `<tr>
         <td data-label="الموظف">${esc(r.staff.name)}${r.staff.active ? '' : ' <span class="off">(موقوف)</span>'}</td>
+        <td class="num" data-label="أيام العمل">${started ? (p ? p.workDays : 0) : '<span class="muted-cell">—</span>'}</td>
         <td class="num" data-label="أيام حضور">${r.days}</td>
-        <td class="num" data-label="أيام غياب">${r.absent}</td>
+        <td class="num" data-label="أيام غياب">${started ? (p ? p.absent : 0) : '<span class="muted-cell">—</span>'}</td>
+        <td class="num" data-label="خصم">${money(p ? p.fee : 0)}</td>
+        <td class="num" data-label="الصافي"><b>${money(p ? p.net : 0)}</b></td>
         <td class="num" data-label="متوسط الحضور">${r.avg || '<span class="muted-cell">—</span>'}</td>
         <td class="num" data-label="إجمالي الساعات">${r.total ? `${Math.floor(r.total / 60)} س ${pad(r.total % 60)} د` : '<span class="muted-cell">—</span>'}</td>
-      </tr>`).join('')
-    : `<tr><td colspan="5" class="muted-cell">مفيش موظفين في القايمة.</td></tr>`;
+      </tr>`;
+      }).join('')
+    : `<tr><td colspan="8" class="muted-cell">مفيش موظفين في القايمة.</td></tr>`;
 
   const recs = (S.monthRecords || []).slice().sort((a, b) => (a.day === b.day ? String(a.staff).localeCompare(String(b.staff), 'ar') : (a.day < b.day ? -1 : 1)));
   $('monthDetailBody').innerHTML = recs.length
@@ -426,6 +439,35 @@ function renderMonthAdmin() {
       </tr>`;
       }).join('')
     : `<tr><td colspan="5" class="muted-cell">مفيش تسجيلات في الشهر ده.</td></tr>`;
+}
+
+/* الرواتب: نفس الحساب اللي في السيرفر (مصدر واحد للحقيقة). */
+function renderPayroll() {
+  const p = S.payroll || { rows: [], startedYet: false };
+  if ($('payrollPick')) $('payrollPick').value = MONTH;
+  const started = !!p.startedYet;
+  const money = (v) => `${Number(v || 0).toLocaleString('en-US')} ج`;
+  $('pSalary').textContent = started ? money(p.salarySum) : '—';
+  $('pFee').textContent = started ? money(p.fee) : '—';
+  $('pNet').textContent = started ? money(p.net) : '—';
+  $('payrollRange').textContent = started ? `من ${p.from} لـ ${p.to}` : 'الحساب لسه ما بدأش في الشهر ده';
+  const rows = (p.rows || []);
+  $('payrollBody').innerHTML = rows.length
+    ? rows.map((r) => `<tr>
+        <td data-label="الموظف"><b class="nm">${esc(r.name)}</b><span class="sub">${esc(r.username || '')}</span></td>
+        <td class="num" data-label="المواعيد">${esc(r.workStart)} – ${esc(r.workEnd)}</td>
+        <td class="num" data-label="أيام العمل">${started ? r.workDays : '<span class="muted-cell">—</span>'}</td>
+        <td class="num" data-label="حضور">${started ? r.present : '<span class="muted-cell">—</span>'}</td>
+        <td class="num" data-label="غياب">${started ? r.absent : '<span class="muted-cell">—</span>'}</td>
+        <td class="num" data-label="خصم">${started ? money(r.fee) : '<span class="muted-cell">—</span>'}</td>
+        <td class="num" data-label="الصافي"><b>${started ? money(r.net) : money(r.salary)}</b></td>
+      </tr>`).join('')
+    : `<tr><td colspan="7" class="muted-cell">مفيش موظفين على القايمة.</td></tr>`;
+  if ($('payrollNote')) {
+    $('payrollNote').textContent = started
+      ? `الجمعة إجازة مدفوعة (مش غياب). الغياب بيتخصم عنه ${p.feePerDay} جنيه، والراتب ${p.salary} جنيه في الشهر. الحساب من ${p.from} لـ ${p.to}.`
+      : `الحساب بيبدأ من ${p.from || '2027-01-01'}، فالشهر ده لسه من غير أرقام. الجمعة إجازة مدفوعة، والغياب بيتخصم عنه ${p.feePerDay || 100} جنيه.`;
+  }
 }
 
 function renderStaffAdmin() {
@@ -471,12 +513,14 @@ function renderAdmin() {
   $('view-report').hidden = AVIEW !== 'report';
   $('view-today').hidden = REP !== 'day';
   $('view-month').hidden = REP !== 'month';
+  $('view-payroll').hidden = AVIEW !== 'payroll';
   $('view-staff').hidden = AVIEW !== 'staff';
   $('view-place').hidden = AVIEW !== 'place';
   $('view-account').hidden = AVIEW !== 'account';
   document.querySelectorAll('.seg').forEach((b) => b.classList.toggle('is-on', b.dataset.rep === REP));
   if (AVIEW === 'report' && REP === 'day') renderTodayAdmin();
   if (AVIEW === 'report' && REP === 'month') renderMonthAdmin();
+  if (AVIEW === 'payroll') renderPayroll();
   if (AVIEW === 'staff') renderStaffAdmin();
   if (AVIEW === 'place') renderPlace();
   if (AVIEW === 'account') renderAccount();
@@ -496,7 +540,9 @@ function render() {
 function printReport(kind) {
   const head = $('printHead');
   const now = cairoTime(new Date().toISOString());
-  if (kind === 'month') {
+  if (kind === 'payroll') {
+    head.innerHTML = `<b>رواتب شهر ${MONTHS[Number(MONTH.slice(5, 7)) - 1]} ${MONTH.slice(0, 4)}</b><span>مدار — طُبع ${fmtDay(S.today)} الساعة ${now}</span>`;
+  } else if (kind === 'month') {
     head.innerHTML = `<b>تقرير حضور شهر ${MONTHS[Number(MONTH.slice(5, 7)) - 1]} ${MONTH.slice(0, 4)}</b><span>مدار — طُبع ${fmtDay(S.today)} الساعة ${now}</span>`;
   } else {
     head.innerHTML = `<b>تقرير حضور يوم ${fmtDay(S.day)}</b><span>مدار — طُبع ${fmtDay(S.today)} الساعة ${now}</span>`;
@@ -512,6 +558,9 @@ function openStaff(s) {
   $('sPhone').value = s ? s.phone || '' : '';
   $('sUser').value = s ? s.username || '' : '';
   $('sPassE').value = '';
+  $('sStart').value = (s && s.workStart) || '09:00';
+  $('sEnd').value = (s && s.workEnd) || '16:00';
+  $('sSalary').value = s && s.salary ? s.salary : 3000;
   $('sPassWrap').hidden = !!s;
   $('activeWrap').hidden = !s;
   $('sActive').checked = s ? !!s.active : true;
@@ -531,6 +580,9 @@ async function submitStaff(e) {
     name: $('sName').value.trim(),
     phone: $('sPhone').value.trim(),
     username: $('sUser').value.trim(),
+    workStart: $('sStart').value || '09:00',
+    workEnd: $('sEnd').value || '16:00',
+    salary: Number($('sSalary').value || 3000),
   };
   if (body.name.length < 3) return err('اكتب الاسم الكامل');
   if (body.username.length < 3) return err('اكتب اسم دخول ٣ حروف على الأقل');
@@ -691,6 +743,13 @@ document.addEventListener('DOMContentLoaded', () => {
     await load(true);
     renderAdmin();
   });
+  if ($('payrollPick')) $('payrollPick').addEventListener('change', async (e) => {
+    if (!e.target.value) return;
+    MONTH = e.target.value;
+    await load(true);
+    renderAdmin();
+  });
+  if ($('btnPayrollPrint')) $('btnPayrollPrint').addEventListener('click', () => printReport('payroll'));
   $('btnDayPrint').addEventListener('click', () => printReport('day'));
   $('btnShareReport').addEventListener('click', async (e) => {
     const btn = e.currentTarget;

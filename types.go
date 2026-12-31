@@ -31,6 +31,11 @@ type Staff struct {
 	// the server; the manager's screen only sees HasPassword.
 	PassHash    string `json:"passHash,omitempty"`
 	HasPassword bool   `json:"hasPassword"`
+	// WorkStart/WorkEnd are the shift the manager set for this employee
+	// ("09:00" → "16:00"). Salary is the monthly pay in EGP.
+	WorkStart string `json:"workStart"`
+	WorkEnd   string `json:"workEnd"`
+	Salary    int    `json:"salary"`
 }
 
 // EmpSession is one signed-in employee's session on one phone.
@@ -50,6 +55,10 @@ type Settings struct {
 	// ReportAt is the hour the daily summary notification goes out (Cairo
 	// time), "21:00" unless the manager changes it.
 	ReportAt string `json:"reportAt"`
+	// AbsentFee is what one absent workday costs (EGP). PayrollFrom is the day
+	// payroll starts counting; anything before it never becomes an absence.
+	AbsentFee   int    `json:"absentFee"`
+	PayrollFrom string `json:"payrollFrom"`
 }
 
 // Mark is one stamp: the server time it happened and the place the phone sent.
@@ -101,6 +110,7 @@ type Store interface {
 	StaffByID(id string) (Staff, error)
 	CreateStaff(s Staff) (Staff, error)
 	UpdateStaff(id, name, phone, username string, active bool) (Staff, error)
+	SetStaffPay(id, workStart, workEnd string, salary int) error
 	SetStaffPassword(id, hash string) error
 	StaffByUsername(username string) (Staff, error)
 	DeleteStaff(id string) error
@@ -116,4 +126,39 @@ type Store interface {
 
 	GetSettings() (Settings, error)
 	SaveSettings(s Settings) error
+}
+
+// PayrollRow is one employee's month: the workdays he owed (Fridays are paid
+// days off, so they are never counted), what he attended, what he missed, and
+// the money that follows from it.
+type PayrollRow struct {
+	StaffID   string `json:"staffId"`
+	Name      string `json:"name"`
+	Username  string `json:"username"`
+	Active    bool   `json:"active"`
+	WorkStart string `json:"workStart"`
+	WorkEnd   string `json:"workEnd"`
+	Salary    int    `json:"salary"`
+	WorkDays  int    `json:"workDays"`
+	Present   int    `json:"present"`
+	Absent    int    `json:"absent"`
+	Fee       int    `json:"fee"`
+	Net       int    `json:"net"`
+}
+
+// Payroll is the whole month: the rows, the rules used, and the totals.
+type Payroll struct {
+	Month      string       `json:"month"`
+	From       string       `json:"from"`
+	To         string       `json:"to"`
+	FeePerDay  int          `json:"feePerDay"`
+	Salary     int          `json:"salary"`
+	Rows       []PayrollRow `json:"rows"`
+	WorkDays   int          `json:"workDays"`
+	Present    int          `json:"present"`
+	Absent     int          `json:"absent"`
+	Fee        int          `json:"fee"`
+	Net        int          `json:"net"`
+	SalarySum  int          `json:"salarySum"`
+	StartedYet bool         `json:"startedYet"`
 }

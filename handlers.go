@@ -162,6 +162,7 @@ type stateOut struct {
 	DayRecords any    `json:"dayRecords,omitempty"`
 	MonthRecs  any    `json:"monthRecords,omitempty"`
 	Settings   any    `json:"settings,omitempty"`
+	Payroll    any    `json:"payroll,omitempty"`
 }
 
 func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
@@ -246,6 +247,7 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 		}
 		out.Counts = map[string]int{"present": present, "absent": active - present, "total": active}
 		out.Staff = safe
+		out.Payroll = buildPayroll(safe, monthRecords, month, a.today(), settings)
 		out.DayRecords = records
 		out.MonthRecs = monthRecords
 		out.Settings = settings
@@ -591,10 +593,13 @@ func (a *app) handleStaffCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Name     string `json:"name"`
-		Phone    string `json:"phone"`
-		Username string `json:"username"`
-		Password string `json:"password"`
+		Name      string `json:"name"`
+		Phone     string `json:"phone"`
+		Username  string `json:"username"`
+		Password  string `json:"password"`
+		WorkStart string `json:"workStart"`
+		WorkEnd   string `json:"workEnd"`
+		Salary    int    `json:"salary"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -602,6 +607,11 @@ func (a *app) handleStaffCreate(w http.ResponseWriter, r *http.Request) {
 	name := strings.Join(strings.Fields(in.Name), " ")
 	if utf8.RuneCountInString(name) < 3 {
 		fail(w, http.StatusBadRequest, "اكتب اسم الموظف الكامل")
+		return
+	}
+	shiftStart, shiftEnd, salary, shiftErr := cleanShift(in.WorkStart, in.WorkEnd, in.Salary)
+	if shiftErr != "" {
+		fail(w, http.StatusBadRequest, shiftErr)
 		return
 	}
 	username, errMsg := cleanUsername(in.Username)
@@ -634,12 +644,41 @@ func (a *app) handleStaffCreate(w http.ResponseWriter, r *http.Request) {
 	saved, err := a.store.CreateStaff(Staff{
 		ID: newID(), Name: name, Phone: digitsOf(in.Phone), Username: username,
 		Active: true, CreatedAt: time.Now(), PassHash: hashPassword(in.Password),
+		WorkStart: shiftStart, WorkEnd: shiftEnd, Salary: salary,
 	})
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "تعذّر حفظ الموظف")
 		return
 	}
 	writeJSON(w, http.StatusOK, saved.public())
+}
+
+// cleanShift checks the shift and the salary the manager typed, and fills the
+// defaults (09:00 → 16:00, 3000 EGP) when they are left empty.
+func cleanShift(start, end string, salary int) (string, string, int, string) {
+	start = strings.TrimSpace(start)
+	end = strings.TrimSpace(end)
+	if start == "" {
+		start = "09:00"
+	}
+	if end == "" {
+		end = "16:00"
+	}
+	cs, ok1 := hhmm(start)
+	ce, ok2 := hhmm(end)
+	if !ok1 || !ok2 {
+		return "", "", 0, "المواعيد بصيغة 24 ساعة، مثال 09:00"
+	}
+	if minutesOfClock(cs) >= minutesOfClock(ce) {
+		return "", "", 0, "ميعاد النهاية لازم يكون بعد البداية"
+	}
+	if salary < 0 || salary > 1000000 {
+		return "", "", 0, "الراتب رقم غير منطقي"
+	}
+	if salary == 0 {
+		salary = defaultSalary
+	}
+	return cs, ce, salary, ""
 }
 
 // cleanUsername is the shape a login name has to take: no spaces, at least
@@ -713,11 +752,14 @@ func (a *app) handleStaffUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in struct {
-		Name     string `json:"name"`
-		Phone    string `json:"phone"`
-		Username string `json:"username"`
-		Password string `json:"password"`
-		Active   *bool  `json:"active"`
+		Name      string `json:"name"`
+		Phone     string `json:"phone"`
+		Username  string `json:"username"`
+		Password  string `json:"password"`
+		Active    *bool  `json:"active"`
+		WorkStart string `json:"workStart"`
+		WorkEnd   string `json:"workEnd"`
+		Salary    int    `json:"salary"`
 	}
 	if !decode(w, r, &in) {
 		return
@@ -757,6 +799,18 @@ func (a *app) handleStaffUpdate(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		fail(w, http.StatusInternalServerError, "تعذّر حفظ التعديل")
 		return
+	}
+	if in.WorkStart != "" || in.WorkEnd != "" || in.Salary != 0 {
+		shiftStart, shiftEnd, salary, shiftErr := cleanShift(in.WorkStart, in.WorkEnd, in.Salary)
+		if shiftErr != "" {
+			fail(w, http.StatusBadRequest, shiftErr)
+			return
+		}
+		if err := a.store.SetStaffPay(saved.ID, shiftStart, shiftEnd, salary); err != nil {
+			fail(w, http.StatusInternalServerError, "تعذّر حفظ المواعيد والراتب")
+			return
+		}
+		saved.WorkStart, saved.WorkEnd, saved.Salary = shiftStart, shiftEnd, salary
 	}
 	if pw := strings.TrimSpace(in.Password); pw != "" {
 		if len(pw) < 6 {

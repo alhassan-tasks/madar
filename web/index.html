@@ -127,6 +127,7 @@
 <main id="screen-admin" class="wrap" hidden>
   <nav class="subtabs" aria-label="أقسام لوحة المدير">
     <button class="subtab is-on" data-view="report" type="button">التقرير</button>
+    <button class="subtab" data-view="payroll" type="button">الرواتب</button>
     <button class="subtab" data-view="staff" type="button">الموظفون</button>
     <button class="subtab" data-view="place" type="button">موقع الشركة</button>
     <button class="subtab" data-view="account" type="button">الحساب</button>
@@ -176,12 +177,12 @@
     <div class="table-wrap">
       <table class="tbl">
         <thead>
-          <tr><th>الموظف</th><th>حضور</th><th>غياب</th><th>متوسط</th><th>ساعات</th></tr>
+          <tr><th>الموظف</th><th>أيام العمل</th><th>حضور</th><th>غياب</th><th>خصم</th><th>الصافي</th><th>متوسط</th><th>ساعات</th></tr>
         </thead>
         <tbody id="monthBody"></tbody>
       </table>
     </div>
-    <p class="hint">«أيام الغياب» بتعدّ الأيام اللي فيها تسجيل لباقي الفريق والموظف ما سجّلش فيها، من أول يوم ليه في القايمة لحد النهارده. دي مش أيام عمل رسمية ومش رقم مرتبات.</p>
+    <p class="hint">«أيام العمل» = كل يوم في الشهر ما عدا الجمعة (إجازة أسبوعية مدفوعة). «الغياب» = يوم عمل من غير تسجيل، وبيتخصم عنه ١٠٠ جنيه. الحساب بيبدأ من ١ يناير ٢٠٢٧.</p>
     <h2 class="section-title">تفصيل الأيام — مين حضر والساعة كام</h2>
     <div class="table-wrap">
       <table class="tbl">
@@ -193,6 +194,28 @@
     </div>
   </section>
 
+  </section>
+
+  <section id="view-payroll" hidden>
+    <div class="toolbar">
+      <input type="month" id="payrollPick" class="date-input" aria-label="شهر الرواتب">
+      <button class="btn ghost" id="btnPayrollPrint" type="button">طباعة</button>
+      <span id="payrollRange" class="muted"></span>
+    </div>
+    <section class="counts small">
+      <div class="cnt total"><b id="pSalary">0</b><span>إجمالي الرواتب</span></div>
+      <div class="cnt absent"><b id="pFee">0</b><span>إجمالي الخصم</span></div>
+      <div class="cnt present"><b id="pNet">0</b><span>الصافي المستحق</span></div>
+    </section>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>الموظف</th><th>المواعيد</th><th>أيام العمل</th><th>حضور</th><th>غياب</th><th>خصم</th><th>الصافي</th></tr>
+        </thead>
+        <tbody id="payrollBody"></tbody>
+      </table>
+    </div>
+    <p class="hint" id="payrollNote">الجمعة إجازة أسبوعية مدفوعة — مش بتتحسب غياب ومش بتتخصم. الغياب بيتخصم عنه ١٠٠ جنيه، والراتب الأساسي ٣٠٠٠ جنيه في الشهر. الحساب بيبدأ من ١ يناير ٢٠٢٧، وأي بيانات قبل كده مش بتتحسب.</p>
   </section>
 
   <section id="view-staff" hidden>
@@ -345,6 +368,20 @@
       <div class="field">
         <label for="sUser">اسم الدخول</label>
         <input id="sUser" dir="ltr" autocomplete="off" maxlength="32" placeholder="حروف إنجليزي وأرقام، مثال: ahmed">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="sStart">بداية العمل</label>
+          <input id="sStart" type="time" value="09:00" dir="ltr">
+        </div>
+        <div class="field">
+          <label for="sEnd">نهاية العمل</label>
+          <input id="sEnd" type="time" value="16:00" dir="ltr">
+        </div>
+      </div>
+      <div class="field">
+        <label for="sSalary">الراتب الشهري (جنيه)</label>
+        <input id="sSalary" type="number" inputmode="numeric" min="0" step="50" value="3000" dir="ltr">
       </div>
       <div class="field" id="sPassWrap">
         <label for="sPassE">كلمة المرور</label>
