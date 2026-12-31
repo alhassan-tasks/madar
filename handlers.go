@@ -166,6 +166,8 @@ type stateOut struct {
 	// StaffCount is the only thing the opening screen needs, and the only
 	// thing an anonymous visitor is told about the team.
 	StaffCount int `json:"staffCount"`
+	// PresentCount is how many are checked in right now (in today, not out).
+	PresentCount int `json:"presentCount"`
 }
 
 func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
@@ -198,12 +200,23 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 
 	if all, err := a.store.ListStaff(); err == nil {
 		n := 0
+		active := map[string]bool{}
 		for _, st := range all {
 			if st.Active {
 				n++
+				active[st.ID] = true
 			}
 		}
 		out.StaffCount = n
+		if recs, err := a.store.RecordsDay(a.today()); err == nil {
+			here := 0
+			for _, rec := range recs {
+				if active[rec.StaffID] && rec.In != nil && rec.Out == nil {
+					here++
+				}
+			}
+			out.PresentCount = here
+		}
 	}
 
 	if signedIn {

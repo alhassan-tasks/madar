@@ -161,10 +161,12 @@ async function load(force) {
     try { localStorage.setItem('madar_staff_count', String(data.staffCount)); } catch (e) {}
     const num = document.getElementById('cinNum');
     const box = document.getElementById('cinema');
-    if (num && box && !box.classList.contains('gone') && Number(num.textContent) !== data.staffCount) {
-      cinemaStart(data.staffCount);
+    const here = typeof data.presentCount === 'number' ? data.presentCount : 0;
+    if (num && box && !box.classList.contains('gone') && Number(num.textContent) !== here) {
+      cinemaStart(here, data.staffCount);
     }
   }
+  if (AVIEW === 'cinema') cinemaCards();
   render();
 }
 
@@ -530,7 +532,7 @@ function renderAdmin() {
   document.querySelectorAll('.seg').forEach((b) => b.classList.toggle('is-on', b.dataset.rep === REP));
   if (AVIEW === 'report' && REP === 'day') renderTodayAdmin();
   if (AVIEW === 'report' && REP === 'month') renderMonthAdmin();
-  if (AVIEW === 'cinema') cinemaBigStart((S && S.staffCount) || 0);
+  if (AVIEW === 'cinema') cinemaBigStart((S && S.presentCount) || 0);
   else cinemaBigClose();
   if (AVIEW === 'payroll') renderPayroll();
   if (AVIEW === 'staff') renderStaffAdmin();
@@ -986,7 +988,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 /* ---------- الشاشة السينمائية: العدّاد والحلقة ---------- */
-function cinemaStart(count) {
+function cinemaStart(count, total) {
   const box = document.getElementById('cinema');
   if (!box) return;
   const n = Math.max(0, Math.min(60, Number(count) || 0));
@@ -1000,8 +1002,8 @@ function cinemaStart(count) {
     }
   }
   const el = document.getElementById('cinNum');
-  const word = document.getElementById('cinWord');
-  if (word) word.textContent = n === 1 ? 'موظف' : n === 2 ? 'موظفين' : 'موظفين';
+  const tot = document.getElementById('cinTotal');
+  if (tot) tot.textContent = 'من إجمالي ' + (Number(total) || Number(localStorage.getItem('madar_staff_count') || 0) || n) + ' موظفين';
   if (!el) return;
   const dur = 1300, t0 = performance.now();
   const step = (t) => {
@@ -1012,10 +1014,38 @@ function cinemaStart(count) {
   requestAnimationFrame(step);
 }
 
+function cinemaCards() {
+  const box = document.getElementById('cinCards');
+  if (!box || !S) return;
+  const staff = (S.staff || []).filter((s) => s.active);
+  const byId = {};
+  (S.dayRecords || []).forEach((r) => { byId[r.staffId] = r; });
+  const friday = weekdayOf(S.today) === 'الجمعة';
+  box.innerHTML = staff.map((s, i) => {
+    const r = byId[s.id];
+    let cls = 'absent', st = 'غايب', t = '';
+    if (r && r.in) {
+      if (r.out) { cls = 'out'; st = 'انصرف'; t = cairoTime(r.out.at); }
+      else { cls = 'in'; st = 'حاضر'; t = cairoTime(r.in.at); }
+    } else if (friday) { cls = 'off'; st = 'إجازة'; }
+    const initial = (s.name || '?').trim().charAt(0);
+    const shift = s.workStart && s.workEnd ? `${s.workStart} – ${s.workEnd}` : '';
+    return `<div class="cin-card ${cls}" style="animation-delay:${0.25 + i * 0.09}s">
+      <div class="av">${esc(initial)}</div>
+      <div class="nm">${esc(s.name)}</div>
+      <div class="sh">${esc(shift)}</div>
+      <div class="st">${st}${t ? ' · ' + t : ''}</div>
+    </div>`;
+  }).join('');
+  const tot = document.getElementById('cinTotal2');
+  if (tot) tot.textContent = 'من إجمالي ' + staff.length + ' موظفين';
+}
+
 function cinemaBigStart(count) {
   const box = document.getElementById('cinemaBig');
   if (!box) return;
   box.hidden = false;
+  cinemaCards();
   const n = Math.max(0, Math.min(60, Number(count) || 0));
   const dots = document.getElementById('cinDots2');
   if (dots && !dots.childElementCount && n) {
