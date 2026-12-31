@@ -1498,7 +1498,7 @@ function office3dSync() {
   const key = staff.map((s) => s.id).join(',');
   if (key !== O3.staffKey) office3dLayout();
   const byId = officeRecords();
-  const friday = weekdayOf(S.today) === 'الجمعة';
+  const friday = weekdayOf(S.day || S.today) === 'الجمعة';
   const T = O3.T;
   O3.items.forEach((it) => {
     const s = staff.find((x) => x.id === it.id);
@@ -1610,7 +1610,8 @@ function renderOffice() {
   if (!box || !S) return;
   const staff = officeStaff();
   const byId = officeRecords();
-  const friday = weekdayOf(S.today) === 'الجمعة';
+  const day = S.day || S.today;
+  const friday = weekdayOf(day) === 'الجمعة';
   let present = 0;
   box.innerHTML = staff.map((s, i) => {
     const stt = officeStatusOf(s, byId, friday);
@@ -1631,11 +1632,12 @@ function renderOffice() {
     </div>`;
   }).join('') || '<p class="hint">مفيش موظفين فعّالين على المكتب.</p>';
   const now = document.getElementById('officeNow');
-  if (now) now.textContent = String(typeof S.presentCount === 'number' ? S.presentCount : present);
+  const isToday = day === S.today;
+  if (now) now.textContent = String(isToday && typeof S.presentCount === 'number' ? S.presentCount : present);
   const tot = document.getElementById('officeTotal');
   if (tot) tot.textContent = String(staff.length);
   const d = document.getElementById('officeDate');
-  if (d) d.textContent = fmtDay(S.today) + (friday ? ' · إجازة أسبوعية' : '');
+  if (d) d.textContent = fmtDay(day) + (friday ? ' · إجازة أسبوعية' : '');
   office3dSync();
 }
 
@@ -1645,7 +1647,7 @@ function cinemaCards() {
   const staff = (S.staff || []).filter((s) => s.active);
   const byId = {};
   (S.dayRecords || []).forEach((r) => { byId[r.staffId] = r; });
-  const friday = weekdayOf(S.today) === 'الجمعة';
+  const friday = weekdayOf(S.day || S.today) === 'الجمعة';
   box.innerHTML = staff.map((s, i) => {
     const r = byId[s.id];
     let cls = 'absent', st = 'غايب', t = '';
