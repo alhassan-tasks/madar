@@ -1082,7 +1082,7 @@ async function office3dOpen() {
     if (note) { note.hidden = false; note.textContent = 'النسخة 3D جاهزة في ' + (window.__madar3dMs / 1000).toFixed(1) + ' ثانية'; }
     const btn = document.getElementById('office3dToggle');
     if (btn) btn.textContent = 'النسخة الخفيفة 2D';
-  } catch (e) { officeUse2d('build'); }
+  } catch (e) { window.__madar3dErr = String(e && e.message || e); try { console.error('madar3d', e); } catch (x) {} officeUse2d('build'); }
 }
 
 function office3dEnsure() {
@@ -1090,6 +1090,12 @@ function office3dEnsure() {
   if (o3busy || o3forced2d) return;
   if (!officePref3d()) { officeUse2d('off'); return; }
   office3dOpen();
+}
+
+/* مقاس الكادر: يضمن إن المكتب كله داخل الشاشة مهما كان عرضها */
+function office3dFit(aspect) {
+  const needW = 4.62, needH = 2.72;
+  return Math.max(needH, needW / Math.max(0.6, aspect));
 }
 
 function office3dMat(T, color, rough, metal) {
@@ -1121,10 +1127,10 @@ function office3dBuild(T) {
 
   const scene = new T.Scene();
   const aspect = w / h;
-  const halfH = 2.98;
+  const halfH = office3dFit(aspect);
   const cam = new T.OrthographicCamera(-halfH * aspect, halfH * aspect, halfH, -halfH, 0.1, 100);
-  cam.position.set(6.2, 6.8, 6.2);
-  cam.lookAt(0, 0.15, 0);
+  cam.position.set(6.4, 5.6, 6.4);
+  cam.lookAt(0, 0.55, 0);
 
   scene.add(new T.HemisphereLight(0xffffff, 0x8f97bb, 0.95));
   const dir = new T.DirectionalLight(0xfff4d6, 1.15);
@@ -1177,8 +1183,12 @@ function office3dBuild(T) {
   const root = new T.Group();
   scene.add(root);
 
+  const faceOpen = office3dFace(T, false);
+  const faceClosed = office3dFace(T, true);
   O3 = { T: T, renderer: renderer, scene: scene, cam: cam, root: root, mobile: mobile, warm: warm,
+         face: { open: faceOpen, closed: faceClosed },
          items: [], staffKey: '', raf: 0, t0: performance.now(), frame: 0 };
+  window.__madarO3 = function () { return O3; };
   office3dLayout();
   office3dSync();
   office3dLoop();
@@ -1192,10 +1202,14 @@ function office3dDesk(T) {
   const gold = office3dMat(T, 0xf5b301, 0.35, 0.5);
   const top = new T.Mesh(new T.BoxGeometry(1.42, 0.09, 0.8), wood);
   top.position.y = 0.74; top.castShadow = true; top.receiveShadow = true; g.add(top);
-  const plate = new T.Mesh(new T.BoxGeometry(0.5, 0.025, 0.07), gold);
+  const plate = new T.Mesh(new T.BoxGeometry(0.64, 0.025, 0.09), gold);
   plate.position.set(0, 0.79, 0.34); g.add(plate);
   const mon = new T.Mesh(new T.BoxGeometry(0.46, 0.31, 0.05), office3dMat(T, 0x2b3459, 0.45, 0.1));
-  mon.position.set(0, 0.95, -0.2); mon.rotation.x = -0.1; mon.castShadow = true; g.add(mon);
+  mon.position.set(0, 0.96, 0.18); mon.rotation.x = 0.1; mon.castShadow = true; g.add(mon);
+  const stand = new T.Mesh(new T.CylinderGeometry(0.032, 0.055, 0.15, 8), metal);
+  stand.position.set(0, 0.845, 0.18); g.add(stand);
+  const keys = new T.Mesh(new T.BoxGeometry(0.36, 0.022, 0.12), office3dMat(T, 0xe2e7f3, 0.6, 0.05));
+  keys.position.set(0, 0.797, -0.05); g.add(keys);
   [[-0.62, 0.34, -0.3], [0.62, 0.34, -0.3], [-0.62, 0.34, 0.3], [0.62, 0.34, 0.3]].forEach((p) => {
     const leg = new T.Mesh(new T.BoxGeometry(0.07, 0.68, 0.07), metal);
     leg.position.set(p[0], p[1], p[2]); leg.castShadow = true; g.add(leg);
@@ -1217,47 +1231,213 @@ function office3dChair(T) {
   return g;
 }
 
-function office3dPerson(T, color, girl) {
-  const g = new T.Group();
-  const bodyMat = office3dMat(T, color, 0.65, 0.03);
-  const skinMat = office3dMat(T, 0xf0cba8, 0.85, 0);
-  const hairMat = office3dMat(T, girl ? 0x2a1a12 : 0x262c44, 0.9, 0);
-  const torso = new T.Mesh(new T.CylinderGeometry(0.15, 0.2, 0.44, 14), bodyMat);
-  torso.position.y = 0.9; torso.castShadow = true; g.add(torso);
-  if (girl) {
-    const skirt = new T.Mesh(new T.ConeGeometry(0.26, 0.3, 16), bodyMat);
-    skirt.position.y = 0.64; skirt.castShadow = true; g.add(skirt);
-  }
-  const head = new T.Mesh(new T.SphereGeometry(0.155, 18, 14), skinMat);
-  head.position.y = 1.19; head.castShadow = true; g.add(head);
-  const hair = new T.Mesh(new T.SphereGeometry(0.166, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
-  hair.position.y = 1.2; hair.rotation.x = -0.12; g.add(hair);
-  let pony = null;
-  if (girl) {
-    const cap = new T.Mesh(new T.CylinderGeometry(0.05, 0.03, 0.34, 10), hairMat);
-    cap.position.set(0, 1.02, -0.16); cap.rotation.x = 0.22; g.add(cap);
-    const bob = new T.Mesh(new T.SphereGeometry(0.07, 12, 10), hairMat);
-    bob.position.set(0, 0.85, -0.2); g.add(bob);
-    pony = cap;
-  }
-  const eyeMat = office3dMat(T, 0x1b2033, 0.4, 0);
-  [[-0.055, 1.205, 0.14], [0.055, 1.205, 0.14]].forEach((p) => {
-    const eye = new T.Mesh(new T.SphereGeometry(0.021, 8, 8), eyeMat);
-    eye.position.set(p[0], p[1], p[2]); g.add(eye);
+/* ستايل كل موظفة: شكل الشعر أو الطرحة ولونها */
+const O3_STYLES = [
+  { style: 'pony', hair: 0x2a1a12 },
+  { style: 'scarf', hair: 0xa8506f },
+  { style: 'bob', hair: 0x4a2a18 },
+  { style: 'scarf', hair: 0x2f8f9a },
+  { style: 'long', hair: 0x6b3a1f }
+];
+
+/* وش كرتوني مرسوم على canvas وملزوق على الرأس */
+function office3dFace(T, closed) {
+  const W = 512, H = 256;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  c.fillStyle = '#f3cda9';
+  c.fillRect(0, 0, W, H);
+  const cx = W * 0.25, eyeY = H * 0.425, dx = 31;
+  [-1, 1].forEach((s) => {
+    const g = c.createRadialGradient(cx + s * 52, H * 0.535, 1, cx + s * 52, H * 0.535, 28);
+    g.addColorStop(0, 'rgba(228,118,118,0.32)');
+    g.addColorStop(1, 'rgba(228,118,118,0)');
+    c.fillStyle = g;
+    c.beginPath(); c.arc(cx + s * 52, H * 0.535, 28, 0, 7); c.fill();
   });
-  if (girl) {
-    const bowL = new T.Mesh(new T.SphereGeometry(0.05, 10, 8), office3dMat(T, 0xe05d8a, 0.5, 0));
-    bowL.position.set(-0.12, 1.3, 0.02); g.add(bowL);
-    const bowR = bowL.clone(); bowR.position.x = 0.12; g.add(bowR);
+  c.strokeStyle = '#4b2c1c'; c.lineWidth = 5; c.lineCap = 'round';
+  [-1, 1].forEach((s) => {
+    c.beginPath();
+    c.moveTo(cx + s * dx - s * 19, eyeY - 19);
+    c.quadraticCurveTo(cx + s * dx, eyeY - 28, cx + s * dx + s * 19, eyeY - 15);
+    c.stroke();
+  });
+  [-1, 1].forEach((s) => {
+    const ex = cx + s * dx, ey = eyeY;
+    if (closed) {
+      c.strokeStyle = '#2a1710'; c.lineWidth = 4.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(ex - 16, ey + 1); c.quadraticCurveTo(ex, ey + 9, ex + 16, ey + 1); c.stroke();
+      return;
+    }
+    c.fillStyle = '#ffffff';
+    c.beginPath(); c.ellipse(ex, ey, 17.5, 13, 0, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(120,80,50,0.30)'; c.lineWidth = 1.6;
+    c.beginPath(); c.ellipse(ex, ey, 17.5, 13, 0, 0, 7); c.stroke();
+    c.fillStyle = '#5a3a20';
+    c.beginPath(); c.arc(ex + s * 1.5, ey + 1, 9.6, 0, 7); c.fill();
+    c.fillStyle = '#20140a';
+    c.beginPath(); c.arc(ex + s * 1.5, ey + 1.5, 5.4, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.95)';
+    c.beginPath(); c.arc(ex - 3, ey - 4, 3.6, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.6)';
+    c.beginPath(); c.arc(ex + 5, ey + 5, 1.9, 0, 7); c.fill();
+    c.strokeStyle = '#2a1710'; c.lineWidth = 4.5; c.lineCap = 'round';
+    c.beginPath(); c.arc(ex, ey + 1, 16.5, Math.PI * 1.10, Math.PI * 1.90); c.stroke();
+  });
+  c.fillStyle = 'rgba(196,138,94,0.42)';
+  c.beginPath(); c.ellipse(cx, H * 0.505, 6, 4.4, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(150,96,60,0.32)';
+  c.beginPath(); c.arc(cx - 6.5, H * 0.517, 2.2, 0, 7); c.fill();
+  c.beginPath(); c.arc(cx + 6.5, H * 0.517, 2.2, 0, 7); c.fill();
+  c.strokeStyle = '#b8545f'; c.lineWidth = 4.2; c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(cx - 16, H * 0.565);
+  c.quadraticCurveTo(cx, H * 0.602, cx + 16, H * 0.565);
+  c.stroke();
+  c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2.2;
+  c.beginPath();
+  c.moveTo(cx - 9, H * 0.583);
+  c.quadraticCurveTo(cx, H * 0.597, cx + 9, H * 0.583);
+  c.stroke();
+  const tex = new T.CanvasTexture(cv);
+  if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+  tex.anisotropy = 2;
+  return tex;
+}
+
+/* لافتة الاسم فوق المكتب (بتلفّ مع الكاميرا) */
+function office3dTag(T, name) {
+  const W = 320, H = 84;
+  const cv = document.createElement('canvas');
+  cv.width = W; cv.height = H;
+  const c = cv.getContext('2d');
+  const r = 26;
+  c.fillStyle = 'rgba(10,16,40,0.78)';
+  c.beginPath();
+  c.moveTo(r, 0); c.lineTo(W - r, 0); c.quadraticCurveTo(W, 0, W, r);
+  c.lineTo(W, H - r); c.quadraticCurveTo(W, H, W - r, H);
+  c.lineTo(r, H); c.quadraticCurveTo(0, H, 0, H - r);
+  c.lineTo(0, r); c.quadraticCurveTo(0, 0, r, 0);
+  c.closePath(); c.fill();
+  c.strokeStyle = 'rgba(245,179,1,0.85)'; c.lineWidth = 3; c.stroke();
+  c.fillStyle = '#fff';
+  c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'rtl';
+  let txt = String(name || ''), size = 44;
+  c.font = '600 ' + size + 'px "Segoe UI", Tahoma, Arial, sans-serif';
+  while (size > 20 && c.measureText(txt).width > W - 30) {
+    size -= 2;
+    c.font = '600 ' + size + 'px "Segoe UI", Tahoma, Arial, sans-serif';
   }
-  const armGeo = new T.CylinderGeometry(0.045, 0.04, 0.32, 10);
-  const armL = new T.Mesh(armGeo, skinMat);
-  armL.position.set(-0.2, 0.9, 0.04); armL.rotation.z = 0.45; armL.rotation.x = -0.95; g.add(armL);
-  const armR = new T.Mesh(armGeo, skinMat);
-  armR.position.set(0.2, 0.9, 0.04); armR.rotation.z = -0.45; armR.rotation.x = -0.95; g.add(armR);
-  g.userData.arms = [armL, armR];
+  c.fillText(txt, W / 2, H / 2 + 2);
+  const tex = new T.CanvasTexture(cv);
+  if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+  const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
+  sp.renderOrder = 10;
+  sp.scale.set(0.8, 0.21, 1);
+  return sp;
+}
+
+function office3dPerson(T, color, idx, name) {
+  const st = O3_STYLES[idx % O3_STYLES.length];
+  const g = new T.Group();
+  const blouse = office3dMat(T, color, 0.62, 0.02);
+  const skinMat = office3dMat(T, 0xf3cda9, 0.85, 0);
+  const hairMat = office3dMat(T, st.hair, 0.9, 0);
+  hairMat.side = T.DoubleSide;
+  const skirtMat = office3dMat(T, new T.Color(color).lerp(new T.Color(0x1b2033), 0.42), 0.72, 0.02);
+
+  /* جسم: كتاف + وسط + حزام + جيبة */
+  const chest = new T.Mesh(new T.SphereGeometry(0.152, 16, 12), blouse);
+  chest.scale.set(1, 0.74, 0.84);
+  chest.position.y = 1.0;
+  chest.castShadow = true;
+  g.add(chest);
+  const waist = new T.Mesh(new T.CylinderGeometry(0.126, 0.116, 0.24, 14), blouse);
+  waist.position.y = 0.86; waist.castShadow = true; g.add(waist);
+  const belt = new T.Mesh(new T.CylinderGeometry(0.123, 0.123, 0.035, 14), office3dMat(T, 0xe6c778, 0.4, 0.45));
+  belt.position.y = 0.752; g.add(belt);
+  const skirt = new T.Mesh(new T.ConeGeometry(0.248, 0.34, 18), skirtMat);
+  skirt.position.y = 0.6; skirt.castShadow = true; g.add(skirt);
+
+  /* رقبة + رأس بوش مرسوم */
+  const neck = new T.Mesh(new T.CylinderGeometry(0.046, 0.052, 0.1, 10), skinMat);
+  neck.position.y = 1.1; g.add(neck);
+  const headMat = new T.MeshStandardMaterial({ map: O3.face.open, roughness: 0.8, metalness: 0 });
+  const head = new T.Mesh(new T.SphereGeometry(0.166, 26, 20), headMat);
+  head.scale.set(1, 1.05, 1);
+  head.position.y = 1.235; head.rotation.x = -0.16; head.castShadow = true; g.add(head);
+
+  /* دراعات على المكتب + إيدين */
+  const armGeo = new T.CylinderGeometry(0.043, 0.036, 0.30, 8);
+  const handGeo = new T.SphereGeometry(0.048, 10, 8);
+  const sleeveGeo = new T.CylinderGeometry(0.056, 0.048, 0.13, 10);
+  const arms = [];
+  [-1, 1].forEach((s) => {
+    const a = new T.Group();
+    a.position.set(s * 0.155, 1.005, 0.01);
+    const fore = new T.Mesh(armGeo, skinMat);
+    fore.position.y = -0.15; a.add(fore);
+    const hand = new T.Mesh(handGeo, skinMat);
+    hand.position.y = -0.30; hand.scale.set(1, 0.8, 1.15); a.add(hand);
+    const sleeve = new T.Mesh(sleeveGeo, blouse);
+    sleeve.position.y = -0.05; a.add(sleeve);
+    a.rotation.x = -0.60;
+    a.rotation.z = s * 0.16;
+    g.add(a);
+    arms.push(a);
+  });
+
+  /* شعر أو طرحة */
+  const capGeo = new T.SphereGeometry(0.192, 24, 16, Math.PI / 2 + 0.78, Math.PI * 2 - 1.56, 0, Math.PI * 0.62);
+  const frontGeo = new T.SphereGeometry(0.192, 20, 12, Math.PI / 2 - 0.78, 1.56, 0, Math.PI * 0.36);
+  if (st.style === 'scarf') {
+    const sc = new T.Mesh(new T.SphereGeometry(0.202, 24, 16, Math.PI / 2 + 0.72, Math.PI * 2 - 1.44, 0, Math.PI * 0.80), hairMat);
+    sc.position.y = 1.235; g.add(sc);
+    const drape = new T.Mesh(new T.CylinderGeometry(0.15, 0.22, 0.3, 18, 1, true), hairMat);
+    drape.position.y = 0.98; g.add(drape);
+    const shoulder = new T.Mesh(new T.SphereGeometry(0.18, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), hairMat);
+    shoulder.position.y = 0.88; shoulder.scale.set(1, 0.72, 0.85); g.add(shoulder);
+  } else {
+    const cap = new T.Mesh(capGeo, hairMat);
+    cap.position.y = 1.24; g.add(cap);
+    const fringe = new T.Mesh(frontGeo, hairMat);
+    fringe.position.y = 1.24; g.add(fringe);
+  }
+  let pony = null;
+  if (st.style === 'pony') {
+    pony = new T.Group();
+    pony.position.set(0, 1.33, -0.135);
+    const tail = new T.Mesh(new T.CylinderGeometry(0.052, 0.032, 0.30, 10), hairMat);
+    tail.position.y = -0.15; tail.rotation.x = 0.24; pony.add(tail);
+    const tip = new T.Mesh(new T.SphereGeometry(0.042, 10, 8), hairMat);
+    tip.position.set(0, -0.30, 0.04); pony.add(tip);
+    g.add(pony);
+  }
+  if (st.style === 'bob') {
+    const back = new T.Mesh(new T.SphereGeometry(0.19, 18, 12), hairMat);
+    back.scale.set(1.02, 1.0, 0.85);
+    back.position.set(0, 1.19, -0.055);
+    g.add(back);
+  }
+  if (st.style === 'long') {
+    [-1, 1].forEach((s) => {
+      const lock = new T.Mesh(new T.BoxGeometry(0.11, 0.34, 0.09), hairMat);
+      lock.position.set(s * 0.095, 1.05, -0.125);
+      lock.rotation.z = s * 0.05; lock.rotation.x = -0.07;
+      g.add(lock);
+    });
+  }
+
+  g.userData.arms = arms;
   g.userData.pony = pony;
-  g.userData.girl = !!girl;
+  g.userData.head = head;
+  g.userData.headMat = headMat;
+  g.userData.chest = chest;
+  g.userData.name = name || '';
+  g.userData.eyesClosed = false;
+  g.userData.blinkEnd = 0;
+  g.userData.nextBlink = 1.4 + Math.random() * 3.2;
   return g;
 }
 
@@ -1294,17 +1474,20 @@ function office3dLayout() {
     const chair = office3dChair(T);
     chair.position.set(x, 0, z - 0.78);
     O3.root.add(chair);
-    const girl = i === 0;
-    const person = office3dPerson(T, O3_COLORS[i % O3_COLORS.length], girl);
+    const person = office3dPerson(T, O3_COLORS[i % O3_COLORS.length], i, s.name);
     person.position.set(x, -0.05, z - 0.26);
     person.rotation.y = 0;
-    person.scale.setScalar(1.12);
+    person.scale.setScalar(1.26);
+    person.userData.baseY = -0.05;
     O3.root.add(person);
+    const tag = office3dTag(T, s.name);
+    tag.position.set(x, 2.2, z - 0.26);
+    O3.root.add(tag);
     const mark = new T.Mesh(new T.TorusGeometry(0.16, 0.028, 8, 22), office3dMat(T, 0xd64545, 0.5, 0.1));
     mark.rotation.x = -Math.PI / 2;
     mark.position.set(x, 0.81, z);
     O3.root.add(mark);
-    O3.items.push({ id: s.id, desk: desk, chair: chair, person: person, mark: mark, baseZ: z - 0.78, status: '' });
+    O3.items.push({ id: s.id, desk: desk, chair: chair, person: person, mark: mark, tag: tag, baseZ: z - 0.78, status: '' });
   });
   O3.staffKey = staff.map((s) => s.id).join(',');
 }
@@ -1332,6 +1515,7 @@ function office3dSync() {
     it.chair.rotation.y = stt.cls === 'out' ? 0.7 : 0;
     it.chair.position.z = it.baseZ + (stt.cls === 'out' ? 0.42 : 0);
     it.status = stt.cls;
+    if (it.tag) it.tag.material.opacity = present ? 1 : 0.45;
   });
   if (O3.warm) O3.warm.intensity = friday ? 0.95 : 0.55;
 }
@@ -1344,20 +1528,31 @@ function office3dLoop() {
   if (O3.mobile && O3.frame % 2) return;
   const t = (performance.now() - O3.t0) / 1000;
   O3.items.forEach((it, i) => {
-    if (!it.person || !it.person.visible) return;
     const p = it.person;
-    p.position.y = Math.sin(t * 1.7 + i) * 0.012;
-    p.rotation.y = Math.sin(t * 0.7 + i) * 0.06;
-    const arms = p.userData.arms || [];
-    if (it.status === 'in' && arms.length === 2) {
-      const k = Math.sin(t * 9 + i * 1.7) * 0.1;
-      arms[0].rotation.x = -0.95 + k;
-      arms[1].rotation.x = -0.95 - k;
+    if (!p || !p.visible) return;
+    const u = p.userData;
+    const ph = t + i * 1.7;
+    p.position.y = (u.baseY || 0) + Math.sin(ph * 1.5) * 0.008;
+    p.rotation.y = Math.sin(ph * 0.55) * 0.05;
+    if (u.chest) {
+      const b = 1 + Math.sin(ph * 1.8) * 0.014;
+      u.chest.scale.set(1, 0.74 * b, 0.84 * b);
     }
-    if (p.userData.girl) {
-      p.rotation.z = Math.sin(t * 0.9 + i) * 0.02;
-      if (p.userData.pony) p.userData.pony.rotation.z = Math.sin(t * 1.5 + i) * 0.14;
+    if (it.status === 'in' && u.arms && u.arms.length === 2) {
+      const k = Math.sin(t * 8.5 + i * 2.1) * 0.075;
+      u.arms[0].rotation.x = -0.60 + k;
+      u.arms[1].rotation.x = -0.60 - k;
+      if (u.head) u.head.rotation.x = Math.sin(t * 4.2 + i) * 0.03;
     }
+    if (u.eyesClosed) {
+      if (t >= u.blinkEnd) { u.eyesClosed = false; if (u.headMat) u.headMat.map = O3.face.open; }
+    } else if (t >= u.nextBlink) {
+      u.eyesClosed = true;
+      if (u.headMat) u.headMat.map = O3.face.closed;
+      u.blinkEnd = t + 0.12;
+      u.nextBlink = t + 2.6 + Math.random() * 3.4;
+    }
+    if (u.pony) u.pony.rotation.z = Math.sin(ph * 1.4) * 0.10;
   });
   O3.renderer.render(O3.scene, O3.cam);
 }
@@ -1372,7 +1567,7 @@ function office3dResize() {
   O3.renderer.setSize(w, h, false);
   O3.renderer.domElement.style.height = h + 'px';
   const aspect = w / h;
-  const halfH = 2.98;
+  const halfH = office3dFit(aspect);
   O3.cam.left = -halfH * aspect; O3.cam.right = halfH * aspect;
   O3.cam.top = halfH; O3.cam.bottom = -halfH;
   O3.cam.updateProjectionMatrix();
