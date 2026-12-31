@@ -13,6 +13,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 	_ "time/tzdata"
@@ -140,6 +141,22 @@ func main() {
 			w.Header().Set("Cache-Control", "no-cache, must-revalidate")
 		}
 		static.ServeHTTP(w, r)
+	})
+
+	// تحميل التطبيق: ملف مباشر من نفس السيرفر، بنوع أندرويد واسم ملف واضح،
+	// عشان يفتح تنزيل مش صفحة.
+	mux.HandleFunc("GET /madar.apk", func(w http.ResponseWriter, r *http.Request) {
+		b, err := fs.ReadFile(sub, "madar.apk")
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", "application/vnd.android.package-archive")
+		w.Header().Set("Content-Disposition", `attachment; filename="madar.apk"`)
+		w.Header().Set("Cache-Control", "no-cache")
+		w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+		w.WriteHeader(http.StatusOK)
+		w.Write(b)
 	})
 
 	mux.HandleFunc("GET /api/state", a.handleState)
