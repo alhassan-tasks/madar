@@ -36,12 +36,17 @@ self.addEventListener('fetch', (e) => {
     return;
   }
 
+  // الكاش الأول وبعدين تحديث في الخلفية — عشان أي تحديث للسيرفر يوصل
+  // من غير ما حد يمسك نسخة قديمة للأبد.
   e.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-      return res;
-    }).catch(() => offline()))
+    caches.match(req).then((hit) => {
+      const net = fetch(req).then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        return res;
+      }).catch(() => null);
+      return hit || net.then((r) => r || offline());
+    })
   );
 });
 
