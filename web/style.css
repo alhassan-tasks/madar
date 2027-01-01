@@ -559,9 +559,9 @@ body:has(#screen-checkin:not([hidden])){background:#2b1d16}
 #screen-checkin::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.45) 100%)}
 #screen-checkin #empLoginCard{
-  background:linear-gradient(168deg,rgba(72,50,37,.62) 0%,rgba(38,26,19,.72) 100%);
+  background:linear-gradient(168deg,rgba(104,74,52,.72) 0%,rgba(52,36,26,.82) 100%);
   backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1);
-  border:1px solid rgba(246,196,83,.55);
+  border:1px solid rgba(246,196,83,.62);
   box-shadow:0 34px 70px -30px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,236,190,.06),
     0 0 46px -18px rgba(246,196,83,.35);
   animation:gateIn .85s cubic-bezier(.2,.85,.25,1) both}
