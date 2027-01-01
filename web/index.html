@@ -71,7 +71,7 @@
     <h1>مدار ترحب بكم</h1>
     <span class="rule" aria-hidden="true"></span>
     <p>مدار تبنى ديار</p>
-    <span class="splash-hint">لو الشاشة فضلت فاضية، حدّث الصفحة</span>
+    <span class="splash-hint">إذا ظلت الشاشة فارغة، حدِّث الصفحة</span>
   </div>
 </div>
 <div class="print-head" id="printHead"></div>
@@ -85,7 +85,7 @@
       </span>
       <span class="brand-text">
         <b>مدار</b>
-        <i id="barSub">سجّل حضورك وانصرافك من موبايلك</i>
+        <i id="barSub">سجِّل حضورك وانصرافك من هاتفك</i>
       </span>
     </div>
     <div class="bar-actions">
@@ -119,7 +119,7 @@
     </div>
     <p class="form-error" id="empLoginError" hidden></p>
     <button class="btn primary gate-btn" id="btnEmpLogin" type="button">دخول</button>
-    <noscript><p class="form-error" style="display:block">الجافاسكربت مقفول في المتصفح، والصفحة محتاجاه عشان تدخل. فعّله أو افتح الصفحة في متصفح تاني.</p></noscript>
+    <noscript><p class="form-error" style="display:block">جافاسكربت معطّل في المتصفح، والصفحة تحتاجه للدخول. فعِّله أو افتح الصفحة في متصفح آخر.</p></noscript>
   </section>
 
   <section class="card punch-card" id="empPunchCard" hidden>
@@ -135,18 +135,18 @@
         انصراف
       </button>
     </div>
-    <p class="hint">لما تدوس حضور أو انصراف، بيتسجل الوقت والمكان اللي انت فيه، والمدير يشوفهم في التقرير.</p>
+    <p class="hint">عند الضغط على «حضور» أو «انصراف» يُسجَّل الوقت والمكان الذي أنت فيه، ويطّلع عليهما المدير في التقرير.</p>
     <p class="hint" id="geoNote" hidden></p>
-    <div class="toolbar"><button class="btn link" id="btnEmpLogout" type="button">خروج من الحساب</button></div>
+    <div class="toolbar"><button class="btn link" id="btnEmpLogout" type="button">تسجيل الخروج</button></div>
   </section>
 
-  <p class="foot-note" id="empFoot">مدار — الحضور والانصراف بالساعة والمكان. التقارير بتتشاف في لوحة المدير بس.</p>
+  <p class="foot-note" id="empFoot">مدار — الحضور والانصراف بالساعة والمكان. التقارير تُعرض في لوحة المدير فقط.</p>
 
   <section class="card install-card" id="installCard" hidden aria-hidden="true">
-    <h2 class="card-title">ثبّت «مدار» على موبايلك</h2>
-    <p class="hint">هيظهر أيقونة على الشاشة الرئيسية، وتفتح التطبيق بضغطة من غير ما تدور على اللينك.</p>
+    <h2 class="card-title">ثبِّت «مدار» على هاتفك</h2>
+    <p class="hint">ستظهر أيقونة على الشاشة الرئيسية، وتفتح التطبيق بضغطة واحدة دون البحث عن الرابط.</p>
     <div class="toolbar"><button class="btn primary" id="btnInstall" type="button">ثبّت التطبيق</button></div>
-    <p class="hint">لو الزر مش شغال: من قائمة كروم (⋮) اختار «إضافة إلى الشاشة الرئيسية».</p>
+    <p class="hint">إذا لم يعمل الزر: من قائمة كروم (⋮) اختر «إضافة إلى الشاشة الرئيسية».</p>
   </section>
 
 </main>
@@ -161,7 +161,7 @@
       <span class="cin-arc"></span>
       <span class="cin-arc a2"></span>
       <div class="cin-dots" id="cinDots2"></div>
-      <div class="cin-count"><b id="cinNum2">0</b><span>حاضر دلوقتي</span><i class="cin-total" id="cinTotal2">من إجمالي ٥ موظفين</i></div>
+      <div class="cin-count"><b id="cinNum2">0</b><span>حضور الآن</span><i class="cin-total" id="cinTotal2">من إجمالي ٥ موظفين</i></div>
     </div>
     <h1 class="cin-title">مدار</h1>
     <p class="cin-sub">مدار تبنى ديار</p>
@@ -192,7 +192,7 @@
       <div id="latestList" class="latest-list"></div>
     </section>
     <div class="notice warn" id="fenceNote" hidden>
-      <span>موقع الشركة مش متحدد، فمفيش تسجيل بيتعلّم «خارج النطاق» دلوقتي.</span>
+      <span>موقع الشركة غير محدد، لذلك لا يُعلَّم أي تسجيل بـ«خارج النطاق» حاليًا.</span>
       <button class="btn link" id="btnGoFence" type="button">حدّد موقع الشركة</button>
     </div>
     <div class="toolbar">
@@ -204,7 +204,7 @@
     </div>
     <section class="counts small">
       <div class="cnt present"><b id="aPresent">0</b><span>حضور</span></div>
-      <div class="cnt absent"><b id="aAbsent">0</b><span>غايب</span></div>
+      <div class="cnt absent"><b id="aAbsent">0</b><span>غائب</span></div>
       <div class="cnt total"><b id="aTotal">0</b><span>الإجمالي</span></div>
     </section>
     <div class="table-wrap">
@@ -230,8 +230,8 @@
         <tbody id="monthBody"></tbody>
       </table>
     </div>
-    <p class="hint">«أيام العمل» = كل يوم في الشهر ما عدا الجمعة (إجازة أسبوعية مدفوعة). «الغياب» = يوم عمل من غير تسجيل، وبيتخصم عنه ١٠٠ جنيه. الحساب بيبدأ من ١ يناير ٢٠٢٧.</p>
-    <h2 class="section-title">تفصيل الأيام — مين حضر والساعة كام</h2>
+    <p class="hint">«أيام العمل» = كل يوم في الشهر ما عدا الجمعة (إجازة أسبوعية مدفوعة). «الغياب» = يوم عمل دون تسجيل، ويُخصم عنه ١٠٠ جنيه. يبدأ الحساب من ١ يناير ٢٠٢٧.</p>
+    <h2 class="section-title">تفصيل الأيام — من حضر وفي أي ساعة</h2>
     <div class="table-wrap">
       <table class="tbl">
         <thead>
@@ -263,13 +263,13 @@
         <tbody id="payrollBody"></tbody>
       </table>
     </div>
-    <p class="hint" id="payrollNote">الجمعة إجازة أسبوعية مدفوعة — مش بتتحسب غياب ومش بتتخصم. الغياب بيتخصم عنه ١٠٠ جنيه، والراتب الأساسي ٣٠٠٠ جنيه في الشهر. الحساب بيبدأ من ١ يناير ٢٠٢٧، وأي بيانات قبل كده مش بتتحسب.</p>
+    <p class="hint" id="payrollNote">الجمعة إجازة أسبوعية مدفوعة — لا تُحسب غيابًا ولا يُخصم عنها. يُخصم عن الغياب ١٠٠ جنيه، والراتب الأساسي ٣٠٠٠ جنيه في الشهر. يبدأ الحساب من ١ يناير ٢٠٢٧، ولا تُحسب أي بيانات قبله.</p>
   </section>
 
 
   <section id="view-office" hidden>
     <div class="office-head">
-      <div class="office-count"><b id="officeNow">0</b><span>حاضر دلوقتي من <b id="officeTotal">0</b></span></div>
+      <div class="office-count"><b id="officeNow">0</b><span>حضور الآن من <b id="officeTotal">0</b></span></div>
       <div class="office-date" id="officeDate"></div>
     </div>
     <div class="office-wrap" id="officeWrap">
@@ -278,8 +278,8 @@
       <div class="office-note" id="office3dNote" hidden></div>
     </div>
     <div class="office-tools">
-      <button class="btn link" id="office3dToggle" type="button">شغّل النسخة 3D</button>
-      <span class="hint" id="officeHint">المكتب بيتحدّث لوحده مع كل حضور أو انصراف.</span>
+      <button class="btn link" id="office3dToggle" type="button">تشغيل النسخة 3D</button>
+      <span class="hint" id="officeHint">يتحدّث المكتب تلقائيًا مع كل حضور أو انصراف.</span>
     </div>
   </section>
 
@@ -293,13 +293,13 @@
         <tbody id="staffBody"></tbody>
       </table>
     </div>
-    <p class="hint">الموظف بيدخل باسم الدخول وكلمة المرور من هنا. «كلمة مرور» بتعمل واحدة جديدة، و«موقوف» بيمنع الدخول فورًا.</p>
+    <p class="hint">يدخل الموظف باسم الدخول وكلمة المرور من هنا. «كلمة مرور» تُنشئ كلمة جديدة، و«موقوف» يمنع الدخول فورًا.</p>
   </section>
 
   <section id="view-place" hidden>
     <div class="card">
       <h2 class="card-title">موقع الشركة</h2>
-      <p class="hint">كل تسجيل بيتقاس على المكان ده. اللي يسجل من برّه النطاق بيتحفظ عادي ويتعلّم «خارج النطاق»، ما بيترفضش.</p>
+      <p class="hint">يُقاس كل تسجيل على هذا الموقع. ومن يسجّل من خارج النطاق يُحفظ تسجيله ويُعلَّم «خارج النطاق»، ولا يُرفض.</p>
       <div class="field">
         <label for="wLat">خط العرض (Latitude)</label>
         <input id="wLat" dir="ltr" inputmode="decimal" placeholder="26.123456">
@@ -318,7 +318,7 @@
       </div>
       <div class="toolbar">
         <button class="btn ghost" id="btnSaveReportAt" type="button">حفظ وقت التقرير</button>
-        <button class="btn ghost" id="btnUseHere" type="button">خد موقعي الحالي</button>
+        <button class="btn ghost" id="btnUseHere" type="button">استخدم موقعي الحالي</button>
         <button class="btn primary" id="btnSaveSettings" type="button">حفظ موقع الشركة</button>
         <button class="btn ghost" id="btnClearSettings" type="button">مسح الموقع</button>
       </div>
@@ -348,7 +348,7 @@
       </div>
       <div class="toolbar">
         <button class="btn primary" id="btnSaveAccount" type="button">حفظ</button>
-        <button class="btn ghost" id="btnLogout" type="button">خروج</button>
+        <button class="btn ghost" id="btnLogout" type="button">تسجيل الخروج</button>
       </div>
       <p class="form-error" id="accountError" hidden></p>
     </div>
@@ -383,11 +383,11 @@
 <div class="overlay" id="setupOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
     <div class="modal-head">
-      <h2 id="setupTitle">اعمل حساب المدير</h2>
+      <h2 id="setupTitle">إنشاء حساب المدير</h2>
       <button class="x" id="setupClose" aria-label="إغلاق" type="button">×</button>
     </div>
     <form id="setupForm" novalidate>
-      <p class="hint">ده أول مرة تفتح التطبيق. اعمل حساب المدير، وبعده تضيف الموظفين من لوحة المدير.</p>
+      <p class="hint">هذه أول مرة تفتح فيها التطبيق. أنشئ حساب المدير، ثم أضف الموظفين من لوحة المدير.</p>
       <div class="field">
         <label for="sNameM">اسمك</label>
         <input id="sNameM" autocomplete="name" placeholder="مهندس الحسن">
@@ -404,11 +404,11 @@
         <label for="sSetupCode">كود الإعداد</label>
         <input id="sSetupCode" dir="ltr" autocomplete="off" placeholder="من المسؤول">
       </div>
-      <p class="hint">كود الإعداد بيديه لك المسؤول مرة واحدة، وبيتقفل بعد ما الحساب يتعمل.</p>
+      <p class="hint">يمنحك المسؤول كود الإعداد مرة واحدة، ويُغلق بعد إنشاء الحساب.</p>
       <p class="form-error" id="setupError" hidden></p>
       <div class="modal-actions">
         <button type="button" class="btn ghost" id="setupCancel">إلغاء</button>
-        <button type="submit" class="btn primary">اعمل الحساب</button>
+        <button type="submit" class="btn primary">إنشاء الحساب</button>
       </div>
     </form>
   </div>
@@ -424,7 +424,7 @@
     <form id="staffForm" novalidate>
       <div class="field">
         <label for="sName">الاسم الكامل</label>
-        <input id="sName" autocomplete="off" placeholder="الاسم زي ما هو مكتوب">
+        <input id="sName" autocomplete="off" placeholder="الاسم كما هو مكتوب">
       </div>
       <div class="field">
         <label for="sPhone">رقم الموبايل</label>
@@ -432,7 +432,7 @@
       </div>
       <div class="field">
         <label for="sUser">اسم الدخول</label>
-        <input id="sUser" dir="ltr" autocomplete="off" maxlength="32" placeholder="حروف إنجليزي وأرقام، مثال: ahmed">
+        <input id="sUser" dir="ltr" autocomplete="off" maxlength="32" placeholder="حروف إنجليزية وأرقام، مثال: ahmed">
       </div>
       <div class="field-row">
         <div class="field">
@@ -450,10 +450,10 @@
       </div>
       <div class="field" id="sPassWrap">
         <label for="sPassE">كلمة المرور</label>
-        <input id="sPassE" dir="ltr" autocomplete="off" maxlength="64" placeholder="٦ حروف أو أرقام على الأقل">
+        <input id="sPassE" dir="ltr" autocomplete="off" maxlength="64" placeholder="٦ أحرف أو أرقام على الأقل">
       </div>
       <label class="check" id="activeWrap" hidden>
-        <input type="checkbox" id="sActive"> <span>على القايمة (يقدر يسجل حضوره)</span>
+        <input type="checkbox" id="sActive"> <span>على القائمة (يستطيع تسجيل حضوره)</span>
       </label>
       <p class="form-error" id="staffError" hidden></p>
       <div class="modal-actions">
@@ -472,9 +472,9 @@
     </div>
     <p class="hint" id="codeWho"></p>
     <div class="code-big" id="codeValue">00000000</div>
-    <p class="hint">دي كلمة المرور الجديدة، وبتظهر مرة واحدة بس. ابعتها للموظف، ولو ضاعت اعمل واحدة تانية.</p>
+    <p class="hint">هذه كلمة المرور الجديدة، وتظهر مرة واحدة فقط. أرسلها إلى الموظف، وإذا فُقدت فأنشئ كلمة أخرى.</p>
     <div class="modal-actions">
-      <button class="btn primary" id="btnCopyCode" type="button">انسخ</button>
+      <button class="btn primary" id="btnCopyCode" type="button">نسخ</button>
       <button class="btn ghost" id="codeDone" type="button">تم</button>
     </div>
   </div>

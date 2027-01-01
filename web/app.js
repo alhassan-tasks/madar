@@ -100,14 +100,14 @@ async function api(method, url, body) {
       signal: ctrl.signal,
     });
   } catch (e) {
-    if (e && e.name === 'AbortError') throw new Error('السيرفر ما ردّش في وقت معقول، وما اتأكدناوش إن التسجيل تم');
-    throw new Error('مفيش اتصال بالإنترنت، ما اتسجلش حاجة. جرّب تاني');
+    if (e && e.name === 'AbortError') throw new Error('لم يستجب الخادم في وقت مناسب، ولم نتأكد من إتمام التسجيل');
+    throw new Error('لا يوجد اتصال بالإنترنت، ولم يُسجَّل شيء. حاول مرة أخرى');
   } finally {
     clearTimeout(timer);
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    const err = new Error(data.error || `حصلت مشكلة (${res.status})، ما اتسجلش حاجة`);
+    const err = new Error(data.error || `حدثت مشكلة (${res.status})، ولم يُسجَّل شيء`);
     err.status = res.status;
     err.data = data;
     throw err;
@@ -192,7 +192,7 @@ function showScreen(which) {
   $('btnAdmin').hidden = admin || !(S && S.isManager);
   $('btnBack').hidden = !admin;
   document.body.classList.toggle('auth-view', !admin);
-  $('barSub').textContent = admin ? 'لوحة المدير: الحضور والغياب والمكان' : 'سجّل حضورك وانصرافك من موبايلك';
+  $('barSub').textContent = admin ? 'لوحة المدير: الحضور والغياب والمكان' : 'سجِّل حضورك وانصرافك من هاتفك';
   if (admin) renderAdmin();
   window.scrollTo({ top: 0 });
 }
@@ -206,21 +206,21 @@ function renderEmployee() {
   $('empPunchCard').hidden = !signedIn;
   if (!signedIn) return;
 
-  $('empHello').textContent = `أهلاً ${(S.me && S.me.name) || ''}`;
+  $('empHello').textContent = `مرحبًا، ${(S.me && S.me.name) || ''}`;
   const rec = S.myToday || null;
   const st = $('myState');
   if (rec && rec.in && rec.out) {
     st.className = 'mystate ok';
-    st.textContent = `حضور ${cairoTime(rec.in.at)} · انصراف ${cairoTime(rec.out.at)} — خلصت النهارده`;
+    st.textContent = `حضور ${cairoTime(rec.in.at)} · انصراف ${cairoTime(rec.out.at)} — انتهى دوام اليوم`;
   } else if (rec && rec.in) {
     st.className = 'mystate ok';
-    st.textContent = `حضرت النهارده ${cairoTime(rec.in.at)}${rec.outside ? ' (خارج نطاق الشركة)' : ''}`;
+    st.textContent = `حضرت اليوم ${cairoTime(rec.in.at)}${rec.outside ? ' (خارج نطاق الشركة)' : ''}`;
   } else if (rec && rec.out) {
     st.className = 'mystate warn';
-    st.textContent = `سجلت انصراف ${cairoTime(rec.out.at)} بس من غير حضور`;
+    st.textContent = `سُجّل الانصراف ${cairoTime(rec.out.at)} دون تسجيل حضور`;
   } else {
     st.className = 'mystate';
-    st.textContent = 'اضغط حضور لما توصل، وانصراف لما تمشي';
+    st.textContent = 'اضغط على «حضور» عند الوصول، و«انصراف» عند المغادرة';
   }
 }
 
@@ -230,18 +230,18 @@ function renderEmployee() {
 function getPosition() {
   return new Promise((resolve, reject) => {
     if (!navigator.geolocation) {
-      reject(new Error('المتصفح ده مش بيدعم تحديد الموقع. افتح اللينك من موبايلك بـ Chrome.'));
+      reject(new Error('هذا المتصفح لا يدعم تحديد الموقع. افتح الرابط من هاتفك بمتصفح Chrome.'));
       return;
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => resolve(pos.coords),
       (e) => {
         if (e && e.code === 1) {
-          reject(new Error('التطبيق محتاج إذن الموقع عشان يسجل حضورك. من علامة القفل جنب اللينك فوق → الموقع (Location) → سماح، وبعدين اضغط تاني.'));
+          reject(new Error('يحتاج التطبيق إلى إذن الموقع لتسجيل حضورك. من علامة القفل بجوار الرابط أعلى الصفحة → الموقع (Location) → السماح، ثم اضغط مرة أخرى.'));
         } else if (e && e.code === 2) {
-          reject(new Error('مش قادرين نحدد مكانك دلوقتي. اتأكد إن اللوكيشن مفتوح في الموبايل وجرّب تاني.'));
+          reject(new Error('لا يمكن تحديد موقعك الآن. تأكد من تشغيل خدمة الموقع في الهاتف ثم حاول مرة أخرى.'));
         } else {
-          reject(new Error('تحديد الموقع خد وقت طويل. جرّب تاني وأنت في مكان مفتوح.'));
+          reject(new Error('استغرق تحديد الموقع وقتًا طويلًا. حاول مرة أخرى وأنت في مكان مفتوح.'));
         }
       },
       { enableHighAccuracy: true, timeout: 25000, maximumAge: 0 }
@@ -258,7 +258,7 @@ async function mark(kind, btn) {
   other.disabled = true;
   clearOpError();
   $('myState').className = 'mystate';
-  $('myState').textContent = 'بنجيب مكانك…';
+  $('myState').textContent = 'جارٍ تحديد موقعك…';
   try {
     const coords = await getPosition();
     const body = { lat: coords.latitude, lon: coords.longitude, acc: coords.accuracy || 0 };
@@ -276,7 +276,7 @@ async function mark(kind, btn) {
       toast(e.message);
     } else if (e.status === 401) {
       await load(true).catch(() => {});
-      opError('جلستك انتهت، ادخل تاني باسمك وكلمة المرور');
+      opError('انتهت جلستك، سجّل الدخول مرة أخرى باسم المستخدم وكلمة المرور');
     } else {
       opError(e.message);
     }
@@ -293,7 +293,7 @@ async function empLogin() {
   $('empLoginError').hidden = true;
   const username = $('eUser').value.trim();
   const password = $('ePass').value;
-  if (!username || !password) return err('اكتب اسم الدخول وكلمة المرور');
+  if (!username || !password) return err('أدخل اسم الدخول وكلمة المرور');
   const btn = $('btnEmpLogin');
   btn.disabled = true;
   try {
@@ -302,10 +302,10 @@ async function empLogin() {
     await load(true);
     if (res && res.manager) {
       showScreen('admin');
-      toast('أهلاً يا هندسة — دي لوحة المدير');
+      toast('مرحبًا — هذه لوحة المدير');
       return;
     }
-    toast('أهلاً بيك');
+    toast('مرحبًا بك');
   } catch (e) {
     err(e.message);
   } finally {
@@ -316,7 +316,7 @@ async function empLogin() {
 async function empLogout() {
   try { await api('POST', '/api/emp/logout'); } catch (e) {}
   await load(true).catch(() => {});
-  toast('خرجت من حسابك');
+  toast('تم تسجيل الخروج من حسابك');
 }
 
 /* ------------------------------ the manager screen ------------------------------ */
@@ -338,7 +338,7 @@ function renderLatest() {
   const list = $('latestList');
   $('latestCount').textContent = rows.length ? `${rows.length} تسجيل` : '';
   if (!rows.length) {
-    list.innerHTML = '<p class="latest-empty">مفيش تسجيلات في اليوم ده لسه.</p>';
+    list.innerHTML = '<p class="latest-empty">لا توجد تسجيلات في هذا اليوم.</p>';
     return;
   }
   list.innerHTML = rows.slice(0, 12).map((r) => `<div class="who">
@@ -367,7 +367,7 @@ function renderTodayAdmin() {
   (S.dayRecords || []).forEach((r) => { byId[r.staffId] = r; });
   const staff = (S.staff || []).slice().sort((a, b) => (a.active === b.active ? a.name.localeCompare(b.name, 'ar') : (a.active ? -1 : 1)));
   if (!staff.length) {
-    $('dayBody').innerHTML = `<tr><td colspan="5" class="muted-cell">مفيش موظفين في القايمة. ضيفهم من قسم «الموظفون» أو خليهم يسجلوا أسماءهم.</td></tr>`;
+    $('dayBody').innerHTML = `<tr><td colspan="5" class="muted-cell">لا يوجد موظفون في القائمة. أضفهم من قسم «الموظفون» أو دعهم يسجّلون أسماءهم.</td></tr>`;
     return;
   }
   $('dayBody').innerHTML = staff.map((s) => {
@@ -436,7 +436,7 @@ function renderMonthAdmin() {
         <td class="num" data-label="إجمالي الساعات">${r.total ? `${Math.floor(r.total / 60)} س ${pad(r.total % 60)} د` : '<span class="muted-cell">—</span>'}</td>
       </tr>`;
       }).join('')
-    : `<tr><td colspan="8" class="muted-cell">مفيش موظفين في القايمة.</td></tr>`;
+    : `<tr><td colspan="8" class="muted-cell">لا يوجد موظفون في القائمة.</td></tr>`;
 
   const recs = (S.monthRecords || []).slice().sort((a, b) => (a.day === b.day ? String(a.staff).localeCompare(String(b.staff), 'ar') : (a.day < b.day ? -1 : 1)));
   $('monthDetailBody').innerHTML = recs.length
@@ -450,7 +450,7 @@ function renderMonthAdmin() {
         <td data-label="المكان">${placeCell(r)}</td>
       </tr>`;
       }).join('')
-    : `<tr><td colspan="5" class="muted-cell">مفيش تسجيلات في الشهر ده.</td></tr>`;
+    : `<tr><td colspan="5" class="muted-cell">لا توجد تسجيلات في هذا الشهر.</td></tr>`;
 }
 
 /* الرواتب: نفس الحساب اللي في السيرفر (مصدر واحد للحقيقة). */
@@ -462,7 +462,7 @@ function renderPayroll() {
   $('pSalary').textContent = started ? money(p.salarySum) : '—';
   $('pFee').textContent = started ? money(p.fee) : '—';
   $('pNet').textContent = started ? money(p.net) : '—';
-  $('payrollRange').textContent = started ? `من ${p.from} لـ ${p.to}` : 'الحساب لسه ما بدأش في الشهر ده';
+  $('payrollRange').textContent = started ? `من ${p.from} إلى ${p.to}` : 'لم يبدأ الحساب في هذا الشهر بعد';
   const rows = (p.rows || []);
   $('payrollBody').innerHTML = rows.length
     ? rows.map((r) => `<tr>
@@ -475,11 +475,11 @@ function renderPayroll() {
         <td class="num" data-label="الصافي"><b>${started ? money(r.net) : money(r.salary)}</b></td>
         <td class="acts"><button class="btn link" data-stmt="${esc(r.staffId)}" type="button">كشف الشهر</button></td>
       </tr>`).join('')
-    : `<tr><td colspan="8" class="muted-cell">مفيش موظفين على القايمة.</td></tr>`;
+    : `<tr><td colspan="8" class="muted-cell">لا يوجد موظفون على القائمة.</td></tr>`;
   if ($('payrollNote')) {
     $('payrollNote').textContent = started
-      ? `الجمعة إجازة مدفوعة (مش غياب). الغياب بيتخصم عنه ${p.feePerDay} جنيه، والراتب ${p.salary} جنيه في الشهر. الحساب من ${p.from} لـ ${p.to}.`
-      : `الحساب بيبدأ من ${p.from || '2027-01-01'}، فالشهر ده لسه من غير أرقام. الجمعة إجازة مدفوعة، والغياب بيتخصم عنه ${p.feePerDay || 100} جنيه.`;
+      ? `الجمعة إجازة مدفوعة (لا تُحسب غيابًا). يُخصم عن الغياب ${p.feePerDay} جنيه، والراتب ${p.salary} جنيه في الشهر. الحساب من ${p.from} إلى ${p.to}.`
+      : `يبدأ الحساب من ${p.from || '2027-01-01'}، لذا لا توجد أرقام لهذا الشهر بعد. الجمعة إجازة مدفوعة، ويُخصم عن الغياب ${p.feePerDay || 100} جنيه.`;
   }
 }
 
@@ -490,12 +490,12 @@ function renderStaffAdmin() {
         <td>${esc(s.name)}</td>
         <td class="num">${s.username ? esc(s.username) : '<span class="muted-cell">—</span>'}</td>
         <td class="num">${s.phone ? esc(s.phone) : '<span class="muted-cell">—</span>'}</td>
-        <td>${s.active ? '<span class="on">شغال</span>' : '<span class="off">موقوف</span>'}</td>
+        <td>${s.active ? '<span class="on">نشط</span>' : '<span class="off">موقوف</span>'}</td>
         <td class="acts"><button class="btn link" data-edit="${esc(s.id)}" type="button">تعديل</button>
             <button class="btn link" data-pass="${esc(s.id)}" type="button">كلمة مرور</button>
             <button class="btn link danger" data-staffdel="${esc(s.id)}" type="button">حذف</button></td>
       </tr>`).join('')
-    : `<tr><td colspan="5" class="muted-cell">مفيش موظفين لسه. اضغط «+ موظف جديد».</td></tr>`;
+    : `<tr><td colspan="5" class="muted-cell">لا يوجد موظفون بعد. اضغط «+ موظف جديد».</td></tr>`;
 }
 
 function renderPlace() {
@@ -508,7 +508,7 @@ function renderPlace() {
   $('settingsState').textContent = `موقع الشركة محفوظ · النطاق ${Math.round(s.radius)} متر`;
     $('settingsState').className = 'hint';
   } else {
-    $('settingsState').textContent = 'موقع الشركة مش متحدد — كل التسجيلات بتتحفظ من غير علامة «خارج النطاق».';
+    $('settingsState').textContent = 'موقع الشركة غير محدد — تُحفظ كل التسجيلات دون علامة «خارج النطاق».';
     $('settingsState').className = 'hint warn';
     if (!$('wRadius').value) $('wRadius').value = '150';
   }
@@ -601,11 +601,11 @@ async function submitStaff(e) {
     workEnd: $('sEnd').value || '16:00',
     salary: Number($('sSalary').value || 3000),
   };
-  if (body.name.length < 3) return err('اكتب الاسم الكامل');
-  if (body.username.length < 3) return err('اكتب اسم دخول ٣ حروف على الأقل');
+  if (body.name.length < 3) return err('أدخل الاسم الكامل');
+  if (body.username.length < 3) return err('أدخل اسم دخول من ٣ أحرف على الأقل');
   if (!editingStaff) {
     body.password = $('sPassE').value;
-    if (body.password.length < 6) return err('كلمة المرور ٦ حروف أو أرقام على الأقل');
+    if (body.password.length < 6) return err('كلمة المرور ٦ أحرف أو أرقام على الأقل');
   }
   try {
     if (editingStaff) {
@@ -635,7 +635,7 @@ function showCred(title, lines, copyValue) {
       await navigator.clipboard.writeText(copyValue || '');
       toast('تم النسخ');
     } catch (e) {
-      toast('انسخه من فوق بإيدك');
+      toast('انسخه يدويًا من الأعلى');
     }
   };
 }
@@ -714,7 +714,7 @@ function initInstall() {
   });
   window.addEventListener('appinstalled', () => { card.hidden = true; installEvent = null; });
   $('btnInstall').addEventListener('click', async () => {
-    if (!installEvent) { toast('من قائمة كروم (⋮) اختار «إضافة إلى الشاشة الرئيسية»'); return; }
+    if (!installEvent) { toast('من قائمة كروم (⋮) اختر «إضافة إلى الشاشة الرئيسية»'); return; }
     installEvent.prompt();
     try { await installEvent.userChoice; } catch (e) {}
     installEvent = null;
@@ -793,12 +793,12 @@ document.addEventListener('DOMContentLoaded', () => {
         try { await navigator.share({ text }); } catch (err) { if (err && err.name === 'AbortError') return; throw err; }
       } else if (navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(text);
-        toast('اتنسخ التقرير، تقدر تلصقه في واتساب');
+        toast('تم نسخ التقرير، ويمكنك لصقه في واتساب');
       } else {
         window.prompt('انسخ التقرير:', text);
       }
     } catch (er) {
-      opError('مش قادر أجهّز التقرير: ' + er.message);
+      opError('تعذّر إعداد التقرير: ' + er.message);
     } finally {
       btn.disabled = false;
     }
@@ -808,7 +808,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('dayBody').addEventListener('click', async (e) => {
     const b = e.target.closest('button[data-del]');
     if (!b) return;
-    if (!confirm('حذف تسجيل اليوم ده؟')) return;
+    if (!confirm('حذف تسجيل هذا اليوم؟')) return;
     try {
       await api('DELETE', `/api/records/${b.dataset.del}`);
       await load(true);
@@ -831,7 +831,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (rc) {
       const st = staffById()[rc.dataset.pass];
       if (!st) return;
-      if (!confirm(`كلمة مرور جديدة لـ «${st.name}»؟ كلمة المرور القديمة هتبقى مش صالحة.`)) return;
+      if (!confirm(`كلمة مرور جديدة لـ «${st.name}»؟ ستصبح كلمة المرور القديمة غير صالحة.`)) return;
       try {
         const res = await api('POST', `/api/staff/${st.id}/password`, {});
         showPassword(st.name, res.password);
@@ -844,7 +844,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!del) return;
     const s = staffById()[del.dataset.staffdel];
     if (!s) return;
-    if (!confirm(`حذف «${s.name}» وكل تسجيلات حضوره؟ مش هينفع نرجّعها.`)) return;
+    if (!confirm(`حذف «${s.name}» وكل تسجيلات حضوره؟ لا يمكن التراجع عن ذلك.`)) return;
     try {
       await api('DELETE', `/api/staff/${s.id}`);
       await load(true);
@@ -880,7 +880,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const radius = parseFloat($('wRadius').value) || 150;
     const reportAt = ($('wReportAt') && $('wReportAt').value.trim()) || undefined;
     if (!isFinite(lat) || !isFinite(lon)) {
-      $('settingsError').textContent = 'اكتب خط العرض وخط الطول، أو اضغط «خد موقعي الحالي»';
+      $('settingsError').textContent = 'اكتب خط العرض وخط الطول، أو اضغط «استخدم موقعي الحالي»';
       $('settingsError').hidden = false;
       return;
     }
@@ -902,7 +902,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('settingsError').hidden = true;
     const v = ($('wReportAt').value || '').trim();
     if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(v)) {
-      $('settingsError').textContent = 'اكتب الوقت بالشكل 21:00';
+      $('settingsError').textContent = 'أدخل الوقت بالشكل 21:00';
       $('settingsError').hidden = false;
       return;
     }
@@ -920,7 +920,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   $('btnClearSettings').addEventListener('click', async () => {
-    if (!confirm('مسح موقع الشركة؟ بعد كده مفيش تسجيل هيتعلّم «خارج النطاق».')) return;
+    if (!confirm('مسح موقع الشركة؟ بعد ذلك لن يُعلَّم أي تسجيل بـ«خارج النطاق».')) return;
     try {
       await api('PUT', '/api/settings', { clear: true });
       $('wLat').value = ''; $('wLon').value = ''; $('wRadius').value = '150';
@@ -957,7 +957,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try { await api('POST', '/api/logout'); } catch (e) {}
     await load(true).catch(() => {});
     showScreen('checkin');
-    toast('خرجت من حساب المدير');
+    toast('تم تسجيل الخروج من حساب المدير');
   });
 
   $('codeClose').addEventListener('click', () => { $('codeOverlay').hidden = true; });
@@ -1053,9 +1053,9 @@ function officeUse2d(reason) {
   if (plan) plan.hidden = false;
   if (note) {
     if (reason === 'off') { note.hidden = true; note.textContent = ''; }
-    else { note.hidden = false; note.textContent = 'النسخة الخفيفة شغالة على الجهاز ده'; }
+    else { note.hidden = false; note.textContent = 'النسخة الخفيفة تعمل على هذا الجهاز'; }
   }
-  if (btn) btn.textContent = 'شغّل النسخة 3D';
+  if (btn) btn.textContent = 'تشغيل النسخة 3D';
 }
 
 async function office3dOpen() {
@@ -1619,7 +1619,7 @@ function officeStatusOf(s, byId, friday) {
     return { cls: 'in', st: 'حاضر', t: cairoTime(r.in.at) };
   }
   if (friday) return { cls: 'off', st: 'إجازة', t: '' };
-  return { cls: 'absent', st: 'غايب', t: '' };
+  return { cls: 'absent', st: 'غائب', t: '' };
 }
 
 function officeRecords() {
@@ -1653,7 +1653,7 @@ function renderOffice() {
       <div class="nm">${esc(s.name)}</div>
       <div class="st">${st}${t ? ' · ' + t : ''}</div>
     </div>`;
-  }).join('') || '<p class="hint">مفيش موظفين فعّالين على المكتب.</p>';
+  }).join('') || '<p class="hint">لا يوجد موظفون نشطون في المكتب.</p>';
   const now = document.getElementById('officeNow');
   const isToday = day === S.today;
   if (now) now.textContent = String(isToday && typeof S.presentCount === 'number' ? S.presentCount : present);
@@ -1673,7 +1673,7 @@ function cinemaCards() {
   const friday = weekdayOf(S.day || S.today) === 'الجمعة';
   box.innerHTML = staff.map((s, i) => {
     const r = byId[s.id];
-    let cls = 'absent', st = 'غايب', t = '';
+    let cls = 'absent', st = 'غائب', t = '';
     if (r && r.in) {
       if (r.out) { cls = 'out'; st = 'انصرف'; t = cairoTime(r.out.at); }
       else { cls = 'in'; st = 'حاضر'; t = cairoTime(r.in.at); }
@@ -1749,7 +1749,7 @@ async function boot() {
     }
   } catch (e) {
     if (bt) bt.remove();
-    opError('مش قادرين نفتح التطبيق: ' + e.message);
+    opError('تعذّر فتح التطبيق: ' + e.message);
     setTimeout(() => location.reload(), 6000);
   }
 }
