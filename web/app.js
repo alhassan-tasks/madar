@@ -7,6 +7,32 @@
 const MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const WEEKDAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 
+/* لوحة ألوان الموظفين: لكل موظفة لون واحد ثابت في كل الشاشات — الكارت،
+   الآفطار، والاسم. الألوان زاهية وواضحة من غير فسفورية. */
+const STAFF_COLORS = [
+  '#0d9488', '#7c3aed', '#d97706', '#db2777', '#4338ca', '#047857',
+  '#0284c7', '#be123c', '#4d7c0f', '#a21caf', '#0e7490', '#c2410c'
+];
+const STAFF_PINS = [
+  [/امان/, 0], [/رحم/, 1], [/ريهام/, 2], [/مريم/, 3], [/نور/, 4], [/محمود كمال/, 5]
+];
+function arNorm(v) {
+  return String(v || '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').trim();
+}
+function staffColorOf(who) {
+  const name = typeof who === 'string' ? who : ((who && who.name) || '');
+  const id = who && typeof who === 'object' ? String(who.id || '') : '';
+  const n = arNorm(name);
+  for (const [re, i] of STAFF_PINS) if (re.test(n)) return STAFF_COLORS[i];
+  const seed = arNorm(id || name);
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) % 100000;
+  return STAFF_COLORS[6 + (h % (STAFF_COLORS.length - 6))];
+}
+function staffInitial(name) {
+  return String(name || '').trim().charAt(0);
+}
+
 const $ = (id) => document.getElementById(id);
 
 let S = null;              // آخر حالة جاية من السيرفر
@@ -341,8 +367,8 @@ function renderLatest() {
     list.innerHTML = '<p class="latest-empty">لا توجد تسجيلات في هذا اليوم.</p>';
     return;
   }
-  list.innerHTML = rows.slice(0, 12).map((r) => `<div class="who">
-      <span class="ava">${esc(String(r.name).trim().charAt(0))}</span>
+  list.innerHTML = rows.slice(0, 12).map((r) => `<div class="who" style="--sc:${staffColorOf(r.name)}">
+      <span class="ava">${esc(staffInitial(r.name))}</span>
       <span class="nm">${esc(r.name)}</span>
       <span class="times">
         <span class="tag ${r.kind === 'in' ? 'in' : 'out'}">${r.kind === 'in' ? 'حضور' : 'انصراف'} ${cairoTime(r.at)}</span>
@@ -370,7 +396,7 @@ function renderTodayAdmin() {
     $('dayBody').innerHTML = `<tr><td colspan="5" class="muted-cell">لا يوجد موظفون في القائمة. أضفهم من قسم «الموظفون» أو دعهم يسجّلون أسماءهم.</td></tr>`;
     return;
   }
-  $('dayBody').innerHTML = staff.map((s) => {
+  $('dayBody').innerHTML = staff.map((s, si) => {
     const r = byId[s.id];
     const inT = r && r.in ? cairoTime(r.in.at) : '';
     const outT = r && r.out ? cairoTime(r.out.at) : '';
@@ -380,8 +406,8 @@ function renderTodayAdmin() {
     const late = r && r.in && s.workStart && cairoTime(r.in.at) > s.workStart;
     const sub = [shift, late ? 'متأخر' : '', hours, dist].filter(Boolean).join(' · ');
     const lateTag = late ? ' <span class="off">متأخر</span>' : '';
-    return `<tr>
-      <td data-label="الموظف"><b class="nm">${esc(s.name)}</b>${s.active ? '' : ' <span class="off">(موقوف)</span>'}${lateTag}${sub ? `<span class="sub">${sub}</span>` : ''}</td>
+    return `<tr style="--sc:${staffColorOf(s)};animation-delay:${si * 45}ms">
+      <td data-label="الموظف"><span class="sc-ava">${esc(staffInitial(s.name))}</span><span class="sc-main"><b class="nm">${esc(s.name)}</b>${s.active ? '' : ' <span class="off">(موقوف)</span>'}${lateTag}${sub ? `<span class="sub">${sub}</span>` : ''}</span></td>
       <td class="num" data-label="حضور">${inT || '<span class="muted-cell">—</span>'}</td>
       <td class="num" data-label="انصراف">${outT || '<span class="muted-cell">—</span>'}</td>
       <td data-label="المكان">${placeCell(r)}</td>
@@ -440,11 +466,11 @@ function renderMonthAdmin() {
 
   const recs = (S.monthRecords || []).slice().sort((a, b) => (a.day === b.day ? String(a.staff).localeCompare(String(b.staff), 'ar') : (a.day < b.day ? -1 : 1)));
   $('monthDetailBody').innerHTML = recs.length
-    ? recs.map((r) => {
+    ? recs.map((r, ri) => {
         const hours = hoursText(r.in && r.in.at, r.out && r.out.at);
-        return `<tr>
+        return `<tr style="--sc:${staffColorOf(r.staff)};animation-delay:${ri * 30}ms">
         <td data-label="التاريخ"><b class="nm">${dayShort(r.day)}</b><span class="sub">${weekdayOf(r.day)}</span></td>
-        <td data-label="الموظف">${esc(r.staff)}${hours ? `<span class="sub">${hours}</span>` : ''}</td>
+        <td data-label="الموظف"><span class="sc-ava">${esc(staffInitial(r.staff))}</span><span class="sc-main"><b class="nm">${esc(r.staff)}</b>${hours ? `<span class="sub">${hours}</span>` : ''}</span></td>
         <td class="num" data-label="حضور">${r.in ? cairoTime(r.in.at) : '<span class="muted-cell">—</span>'}</td>
         <td class="num" data-label="انصراف">${r.out ? cairoTime(r.out.at) : '<span class="muted-cell">—</span>'}</td>
         <td data-label="المكان">${placeCell(r)}</td>
@@ -465,8 +491,8 @@ function renderPayroll() {
   $('payrollRange').textContent = started ? `من ${p.from} إلى ${p.to}` : 'لم يبدأ الحساب في هذا الشهر بعد';
   const rows = (p.rows || []);
   $('payrollBody').innerHTML = rows.length
-    ? rows.map((r) => `<tr>
-        <td data-label="الموظف"><b class="nm">${esc(r.name)}</b><span class="sub">${esc(r.username || '')}</span></td>
+    ? rows.map((r, pi) => `<tr style="--sc:${staffColorOf(r.name)};animation-delay:${pi * 45}ms">
+        <td data-label="الموظف"><span class="sc-ava">${esc(staffInitial(r.name))}</span><span class="sc-main"><b class="nm">${esc(r.name)}</b><span class="sub">${esc(r.username || '')}</span></span></td>
         <td class="num" data-label="المواعيد">${esc(r.workStart)} – ${esc(r.workEnd)}</td>
         <td class="num" data-label="أيام العمل">${started ? r.workDays : '<span class="muted-cell">—</span>'}</td>
         <td class="num" data-label="حضور">${started ? r.present : '<span class="muted-cell">—</span>'}</td>
@@ -486,8 +512,8 @@ function renderPayroll() {
 function renderStaffAdmin() {
   const staff = S.staff || [];
   $('staffBody').innerHTML = staff.length
-    ? staff.map((s) => `<tr>
-        <td>${esc(s.name)}</td>
+    ? staff.map((s, si) => `<tr style="--sc:${staffColorOf(s)};animation-delay:${si * 40}ms">
+        <td data-label="الموظف"><span class="sc-ava">${esc(staffInitial(s.name))}</span><span class="sc-main"><b class="nm">${esc(s.name)}</b></span></td>
         <td class="num">${s.username ? esc(s.username) : '<span class="muted-cell">—</span>'}</td>
         <td class="num">${s.phone ? esc(s.phone) : '<span class="muted-cell">—</span>'}</td>
         <td>${s.active ? '<span class="on">نشط</span>' : '<span class="off">موقوف</span>'}</td>

@@ -708,3 +708,52 @@ body:has(#empPunchCard:not([hidden])) #screen-checkin .foot-note{
   #empPunchCard .punch{min-height:82px;font-size:21px}
   #empPunchCard .hello{font-size:clamp(29px,9vw,34px)}
 }
+
+/* ================= لون لكل موظفة + كروت أوضح وأكبر ================= */
+/* كل موظفة لها لون واحد ثابت (--sc) بيظهر في الآفطار وحرف الاسم والاسم
+   نفسه وشريط جانب الكارت، في صفحة التقرير والرواتب والموظفين وآخر التسجيلات. */
+.sc-ava{display:inline-grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:50%;
+  background:var(--sc,#0d9488);color:#fff;font-weight:900;font-size:16px;line-height:1;
+  box-shadow:0 7px 16px -9px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.38)}
+.sc-main{display:flex;flex-direction:column;min-width:0;gap:1px}
+#screen-admin .tbl .nm{font-size:15.5px;font-weight:900;color:#0B3D33}
+#screen-admin .tbl td[data-label="الموظف"] .nm{color:var(--sc,#0B3D33)}
+#screen-admin .tbl .sub{font-size:12.6px;font-weight:700;color:#3b4759;letter-spacing:.2px;line-height:1.55}
+#screen-admin .tbl .muted-cell{color:#8b95a7;font-weight:700}
+
+/* آخر التسجيلات: نفس لون الموظفة على الآفطار والحد الجانبي */
+#screen-admin .who{border:1px solid rgba(246,196,83,.45);border-inline-start:4px solid var(--sc,#0d9488);
+  background:linear-gradient(165deg,rgba(255,253,248,.96),rgba(246,240,230,.92));
+  box-shadow:0 14px 28px -22px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.6)}
+#screen-admin .who .ava{background:var(--sc,#0d9488);color:#fff;font-weight:900;
+  box-shadow:0 6px 14px -9px rgba(0,0,0,.8)}
+#screen-admin .who .nm{font-size:15.5px;font-weight:900;color:var(--sc,#0B3D33)}
+
+@keyframes cardRise{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:none}}
+
+@media (max-width:700px){
+  /* كارت لكل موظفة: زجاجي، حواف ذهبية رفيعة، وشريط بلونها */
+  #screen-admin .tbl tr{
+    position:relative;overflow:hidden;padding:15px 14px 12px;margin-bottom:12px;
+    border:1px solid rgba(246,196,83,.55);border-inline-start:5px solid var(--sc,#0d9488);
+    border-radius:18px;
+    background:linear-gradient(165deg,rgba(255,253,248,.97) 0%,rgba(246,240,230,.93) 100%);
+    box-shadow:0 22px 40px -26px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.75);
+    animation:cardRise .55s cubic-bezier(.2,.85,.25,1) both}
+  #screen-admin .tbl td{font-size:15.5px;font-weight:700;color:#16233a;padding:6px 0;gap:12px;line-height:1.6}
+  #screen-admin .tbl td::before{font-size:13.4px;font-weight:800;color:#4b5563}
+  #screen-admin .tbl td[data-label="الموظف"]{
+    display:flex;align-items:center;gap:11px;padding:0 0 11px;margin-bottom:8px;
+    border-bottom:1px dashed rgba(11,61,51,.2)}
+  #screen-admin .tbl td[data-label="الموظف"]::before{content:none}
+  #screen-admin .tbl td[data-label="الموظف"] .sc-ava{width:40px;height:40px;flex:0 0 40px;font-size:19px}
+  #screen-admin .tbl td[data-label="الموظف"] .nm{font-size:22px;line-height:1.35;letter-spacing:0}
+  #screen-admin .tbl .sub{font-size:13.4px;color:#334155;margin-top:3px}
+  #screen-admin .tbl .muted-cell{color:#7c8699}
+  #screen-admin .tbl .map{font-size:14px;color:#0B3D33;font-weight:800}
+  #screen-admin .tbl td.acts{padding-top:11px;margin-top:9px;border-top:1px dashed rgba(11,61,51,.2)}
+  #screen-admin .tbl td.acts .btn{font-size:13.4px;padding:5px 10px}
+  #screen-admin .who{padding:12px 13px;border-radius:14px}
+  #screen-admin .who .nm{font-size:16px}
+  #screen-admin .who .tag{font-size:12px;padding:4px 10px}
+}
