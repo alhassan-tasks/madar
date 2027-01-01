@@ -423,6 +423,7 @@ body.auth-view{
     linear-gradient(180deg,#3d2a1f 0%,#33241b 55%,#2b1d16 100%);
   background-color:#2b1d16;
 }
+body:has(#screen-checkin:not([hidden])) .bar,
 body.auth-view .bar{background:linear-gradient(180deg,#241811 0%,#1c130d 100%);
   box-shadow:0 1px 0 rgba(246,196,83,.32),0 14px 30px -18px rgba(0,0,0,.9)}
 /* الخلفية الغامقة على الشاشة نفسها (مش على البودي) عشان الصفحة تفضل غامقة
