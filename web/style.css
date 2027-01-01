@@ -535,3 +535,16 @@ body:has(#screen-checkin:not([hidden])){background:#2b1d16}
   #screen-checkin .gate-card{padding:20px 15px 20px}
   .gate-name.sm{font-size:24px}
 }
+
+/* ترتيب صفحة الدخول النهائي: آية، اسم الشركة، اسم الدخول، كلمة المرور، دخول */
+#screen-checkin #empLoginCard{padding:30px 22px 28px}
+#screen-checkin #empLoginCard .gate-ayah{margin:0 0 22px}
+.gate-brand{margin:0 0 26px}
+#screen-checkin .gate-card .field{margin-bottom:14px}
+#screen-checkin .gate-card .gate-btn{margin-top:10px;padding:16px 18px;font-size:17.5px}
+#screen-checkin .foot-note{display:none}
+@media (max-width:400px){
+  #screen-checkin #empLoginCard{padding:26px 17px 24px}
+  #screen-checkin #empLoginCard .gate-ayah{margin-bottom:18px}
+  .gate-brand{margin-bottom:20px}
+}
