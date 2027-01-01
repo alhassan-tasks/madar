@@ -501,3 +501,7 @@ body.auth-view .bar{background:linear-gradient(180deg,#101a46 0%,#0b1334 100%);
   #screen-checkin .card::after{display:none}
   #screen-checkin .card{padding:22px 16px 20px;border-radius:20px}
 }
+
+#screen-checkin .install-card .btn.primary{background:linear-gradient(180deg,#ffe9a8 0%,#f6c453 45%,#d9a520 100%);
+  color:#241a02;border:0;font-weight:800;box-shadow:0 12px 24px -14px rgba(246,196,83,.55)}
+#screen-checkin .install-card{border-color:rgba(246,196,83,.34)}
