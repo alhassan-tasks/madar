@@ -137,7 +137,12 @@ func main() {
 	static := http.FileServer(http.FS(sub))
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		p := r.URL.Path
-		if p == "/" || strings.HasSuffix(p, ".html") || strings.HasSuffix(p, ".js") || strings.HasSuffix(p, ".css") || strings.HasSuffix(p, ".json") {
+		if p == "/sw.js" {
+			// الـservice worker نفسه ما يتخزنش أبدًا: كده أي نسخة جديدة توصل
+			// للموبايل من أول فتحة، والقديمة المخزنة تتبدل.
+			w.Header().Set("Cache-Control", "no-store, max-age=0")
+			w.Header().Set("Service-Worker-Allowed", "/")
+		} else if p == "/" || strings.HasSuffix(p, ".html") || strings.HasSuffix(p, ".js") || strings.HasSuffix(p, ".css") || strings.HasSuffix(p, ".json") {
 			w.Header().Set("Cache-Control", "no-cache, must-revalidate")
 		}
 		static.ServeHTTP(w, r)

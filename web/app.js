@@ -1771,7 +1771,18 @@ async function boot() {
     if (bt) bt.remove();
     startPolling();
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+      // أي نسخة جديدة من الـservice worker تتنزّل من الشبكة على طول (مش من
+      // كاش المتصفح)، ولما تمسك الصفحة نعمل تحديث مرة واحدة عشان الواجهة
+      // الجديدة تظهر من أول فتحة.
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
+        .then((reg) => { try { reg.update(); } catch (e) {} })
+        .catch(() => {});
+      let swReloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swReloaded) return;
+        swReloaded = true;
+        location.reload();
+      });
     }
   } catch (e) {
     if (bt) bt.remove();
