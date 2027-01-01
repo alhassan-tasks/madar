@@ -131,7 +131,7 @@ func (a *app) currentManager(r *http.Request) (Manager, bool) {
 func (a *app) requireManager(w http.ResponseWriter, r *http.Request) (Manager, bool) {
 	m, ok := a.currentManager(r)
 	if !ok {
-		fail(w, http.StatusUnauthorized, "لازم تدخل بحساب المدير الأول")
+		fail(w, http.StatusUnauthorized, "يجب تسجيل الدخول بحساب المدير أولًا")
 		return Manager{}, false
 	}
 	return m, true
@@ -292,18 +292,18 @@ func (a *app) handleSetup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if n > 0 {
-		fail(w, http.StatusConflict, "فيه حساب مدير بالفعل. ادخل بيه.")
+		fail(w, http.StatusConflict, "يوجد حساب مدير بالفعل. سجّل الدخول به.")
 		return
 	}
 	// حساب المدير ما يتعملش غير بكود الإعداد اللي على السيرفر: اللينك عام، ومن
 	// غيره أي واحد يفتحه يقدر ياخد التطبيق قبل صاحبه. الكود مش بيتبعت للواجهة.
 	if a.setupCode == "" {
-		fail(w, http.StatusForbidden, "الإعداد مقفول: كود الإعداد مش متظبط على السيرفر")
+		fail(w, http.StatusForbidden, "الإعداد مغلق: كود الإعداد غير مهيأ على الخادم")
 		return
 	}
 	key := "setup:" + probeKey(r)
 	if !a.loginRL.allow(key) {
-		fail(w, http.StatusTooManyRequests, "محاولات كتير، استنى شوية وجرّب تاني")
+		fail(w, http.StatusTooManyRequests, "محاولات كثيرة، انتظر قليلًا ثم حاول مرة أخرى")
 		return
 	}
 	var in struct {
@@ -317,28 +317,28 @@ func (a *app) handleSetup(w http.ResponseWriter, r *http.Request) {
 	}
 	if subtle.ConstantTimeCompare([]byte(strings.TrimSpace(in.SetupCode)), []byte(a.setupCode)) != 1 {
 		a.loginRL.fail(key)
-		fail(w, http.StatusForbidden, "كود الإعداد مش صح")
+		fail(w, http.StatusForbidden, "كود الإعداد غير صحيح")
 		return
 	}
 	a.loginRL.clear(key)
 	in.Name = strings.Join(strings.Fields(in.Name), " ")
 	in.Email = strings.TrimSpace(in.Email)
 	if utf8.RuneCountInString(in.Name) < 2 {
-		fail(w, http.StatusBadRequest, "اكتب اسمك")
+		fail(w, http.StatusBadRequest, "أدخل اسمك")
 		return
 	}
 	if !strings.Contains(in.Email, "@") || len(in.Email) < 5 {
-		fail(w, http.StatusBadRequest, "اكتب بريد إلكتروني صحيح")
+		fail(w, http.StatusBadRequest, "أدخل بريدًا إلكترونيًا صحيحًا")
 		return
 	}
 	if len(in.Password) < 6 {
-		fail(w, http.StatusBadRequest, "كلمة المرور ٦ حروف أو أرقام على الأقل")
+		fail(w, http.StatusBadRequest, "كلمة المرور ٦ أحرف أو أرقام على الأقل")
 		return
 	}
 	m := Manager{ID: newID(), Name: in.Name, Email: in.Email, PassHash: hashPassword(in.Password), CreatedAt: time.Now()}
 	if err := a.store.CreateManager(m); err != nil {
 		if errors.Is(err, errConflict) {
-			fail(w, http.StatusConflict, "البريد ده مستخدم بالفعل")
+			fail(w, http.StatusConflict, "هذا البريد مستخدم بالفعل")
 			return
 		}
 		fail(w, http.StatusInternalServerError, "تعذّر إنشاء الحساب")
@@ -354,7 +354,7 @@ func (a *app) handleSetup(w http.ResponseWriter, r *http.Request) {
 func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 	key := "login:" + probeKey(r)
 	if !a.loginRL.allow(key) {
-		fail(w, http.StatusTooManyRequests, "محاولات دخول كتير، استنى شوية وجرّب تاني")
+		fail(w, http.StatusTooManyRequests, "محاولات دخول كثيرة، انتظر قليلًا ثم حاول مرة أخرى")
 		return
 	}
 	var in struct {
@@ -367,7 +367,7 @@ func (a *app) handleLogin(w http.ResponseWriter, r *http.Request) {
 	m, err := a.store.ManagerByEmail(strings.TrimSpace(in.Email))
 	if err != nil || !verifyPassword(in.Password, m.PassHash) {
 		a.loginRL.fail(key)
-		fail(w, http.StatusUnauthorized, "البريد أو كلمة المرور مش صح")
+		fail(w, http.StatusUnauthorized, "البريد أو كلمة المرور غير صحيح")
 		return
 	}
 	a.loginRL.clear(key)
@@ -404,21 +404,21 @@ func (a *app) handleManagerUpdate(w http.ResponseWriter, r *http.Request) {
 	name := strings.Join(strings.Fields(in.Name), " ")
 	email := strings.TrimSpace(in.Email)
 	if utf8.RuneCountInString(name) < 2 {
-		fail(w, http.StatusBadRequest, "اكتب اسمك")
+		fail(w, http.StatusBadRequest, "أدخل اسمك")
 		return
 	}
 	if !strings.Contains(email, "@") || len(email) < 5 {
-		fail(w, http.StatusBadRequest, "اكتب بريد إلكتروني صحيح")
+		fail(w, http.StatusBadRequest, "أدخل بريدًا إلكترونيًا صحيحًا")
 		return
 	}
 	hash := ""
 	if strings.TrimSpace(in.NewPassword) != "" {
 		if !verifyPassword(in.CurrentPassword, me.PassHash) {
-			fail(w, http.StatusForbidden, "كلمة المرور الحالية مش صح")
+			fail(w, http.StatusForbidden, "كلمة المرور الحالية غير صحيحة")
 			return
 		}
 		if len(in.NewPassword) < 6 {
-			fail(w, http.StatusBadRequest, "كلمة المرور الجديدة ٦ حروف أو أرقام على الأقل")
+			fail(w, http.StatusBadRequest, "كلمة المرور الجديدة ٦ أحرف أو أرقام على الأقل")
 			return
 		}
 		hash = hashPassword(in.NewPassword)
@@ -476,7 +476,7 @@ func (a *app) currentEmployee(r *http.Request) (Staff, bool) {
 func (a *app) handleEmpLogin(w http.ResponseWriter, r *http.Request) {
 	key := "emplogin:" + probeKey(r)
 	if !a.loginRL.allow(key) {
-		fail(w, http.StatusTooManyRequests, "محاولات دخول كتير، استنى شوية وجرّب تاني")
+		fail(w, http.StatusTooManyRequests, "محاولات دخول كثيرة، انتظر قليلًا ثم حاول مرة أخرى")
 		return
 	}
 	var in struct {
@@ -505,7 +505,7 @@ func (a *app) handleEmpLogin(w http.ResponseWriter, r *http.Request) {
 	st, err := a.store.StaffByUsername(who)
 	if err != nil || !verifyPassword(in.Password, st.PassHash) {
 		a.loginRL.fail(key)
-		fail(w, http.StatusUnauthorized, "اسم الدخول أو كلمة المرور مش صح")
+		fail(w, http.StatusUnauthorized, "اسم الدخول أو كلمة المرور غير صحيح")
 		return
 	}
 	if !st.Active {
@@ -546,7 +546,7 @@ func (a *app) handleCheck(w http.ResponseWriter, r *http.Request) {
 	key := probeKey(r)
 	if !a.attRL.allow(key) {
 		w.Header().Set("Retry-After", "600")
-		fail(w, http.StatusTooManyRequests, "محاولات كتير من نفس الجهاز، استنى شوية وجرّب تاني")
+		fail(w, http.StatusTooManyRequests, "محاولات كثيرة من الجهاز نفسه، انتظر قليلًا ثم حاول مرة أخرى")
 		return
 	}
 	var in struct {
@@ -558,7 +558,7 @@ func (a *app) handleCheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.Lat == nil || in.Lon == nil {
-		fail(w, http.StatusBadRequest, "لازم تسمح بالوصول للموقع عشان الحضور يتسجل")
+		fail(w, http.StatusBadRequest, "يجب السماح بالوصول إلى الموقع لتسجيل الحضور")
 		return
 	}
 	lat, lon := *in.Lat, *in.Lon
@@ -587,14 +587,14 @@ func (a *app) handleCheck(w http.ResponseWriter, r *http.Request) {
 
 	rec, err := a.store.MarkRecord(staff, a.today(), kind, Mark{At: time.Now(), Lat: lat, Lon: lon, Acc: in.Acc}, outside, dist)
 	if errors.Is(err, errAlready) {
-		msg := "سجلت حضورك النهارده بالفعل"
+		msg := "سجّلت حضورك اليوم بالفعل"
 		when := ""
 		if kind == "in" {
 			if rec.In != nil {
 				when = rec.In.At.In(a.cairo).Format("15:04")
 			}
 		} else {
-			msg = "سجلت انصرافك النهارده بالفعل"
+			msg = "سجّلت انصرافك اليوم بالفعل"
 			if rec.Out != nil {
 				when = rec.Out.At.In(a.cairo).Format("15:04")
 			}
@@ -606,7 +606,7 @@ func (a *app) handleCheck(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		fail(w, http.StatusInternalServerError, "تعذّر حفظ التسجيل، جرّب تاني")
+		fail(w, http.StatusInternalServerError, "تعذّر حفظ التسجيل، حاول مرة أخرى")
 		return
 	}
 	writeJSON(w, http.StatusOK, rec)
@@ -632,7 +632,7 @@ func (a *app) handleStaffCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	name := strings.Join(strings.Fields(in.Name), " ")
 	if utf8.RuneCountInString(name) < 3 {
-		fail(w, http.StatusBadRequest, "اكتب اسم الموظف الكامل")
+		fail(w, http.StatusBadRequest, "أدخل اسم الموظف الكامل")
 		return
 	}
 	shiftStart, shiftEnd, salary, shiftErr := cleanShift(in.WorkStart, in.WorkEnd, in.Salary)
@@ -646,11 +646,11 @@ func (a *app) handleStaffCreate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(strings.TrimSpace(in.Password)) < 6 {
-		fail(w, http.StatusBadRequest, "كلمة المرور ٦ حروف أو أرقام على الأقل")
+		fail(w, http.StatusBadRequest, "كلمة المرور ٦ أحرف أو أرقام على الأقل")
 		return
 	}
 	if _, err := a.store.StaffByUsername(username); err == nil {
-		fail(w, http.StatusConflict, "اسم الدخول ده مستخدم بالفعل، اختار غيره")
+		fail(w, http.StatusConflict, "اسم الدخول هذا مستخدم بالفعل، اختر غيره")
 		return
 	} else if !errors.Is(err, errNotFound) {
 		fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
@@ -663,7 +663,7 @@ func (a *app) handleStaffCreate(w http.ResponseWriter, r *http.Request) {
 	}
 	for _, s := range existing {
 		if normName(s.Name) == normName(name) {
-			fail(w, http.StatusConflict, "فيه موظف بالاسم ده بالفعل في القائمة")
+			fail(w, http.StatusConflict, "يوجد موظف بهذا الاسم بالفعل في القائمة")
 			return
 		}
 	}
@@ -696,7 +696,7 @@ func cleanShift(start, end string, salary int) (string, string, int, string) {
 		return "", "", 0, "المواعيد بصيغة 24 ساعة، مثال 09:00"
 	}
 	if minutesOfClock(cs) >= minutesOfClock(ce) {
-		return "", "", 0, "ميعاد النهاية لازم يكون بعد البداية"
+		return "", "", 0, "وقت النهاية يجب أن يكون بعد البداية"
 	}
 	if salary < 0 || salary > 1000000 {
 		return "", "", 0, "الراتب رقم غير منطقي"
@@ -715,12 +715,12 @@ func cleanUsername(raw string) (string, string) {
 		return "", "اسم الدخول ٣ حروف على الأقل"
 	}
 	if utf8.RuneCountInString(u) > 32 {
-		return "", "اسم الدخول طويل أوي"
+		return "", "اسم الدخول طويل جدًا"
 	}
 	for _, r := range u {
 		ok := (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '.' || r == '_' || r == '-'
 		if !ok {
-			return "", "اسم الدخول بحروف إنجليزي وأرقام ونقطة أو شرطة بس (من غير مسافات)"
+			return "", "اسم الدخول بحروف إنجليزية وأرقام ونقطة أو شرطة فقط (دون مسافات)"
 		}
 	}
 	return u, ""
@@ -749,7 +749,7 @@ func (a *app) handleStaffPassword(w http.ResponseWriter, r *http.Request) {
 	if pw == "" {
 		pw = newPassword()
 	} else if len(pw) < 6 {
-		fail(w, http.StatusBadRequest, "كلمة المرور ٦ حروف أو أرقام على الأقل")
+		fail(w, http.StatusBadRequest, "كلمة المرور ٦ أحرف أو أرقام على الأقل")
 		return
 	}
 	if err := a.store.SetStaffPassword(staff.ID, hashPassword(pw)); err != nil {
@@ -801,7 +801,7 @@ func (a *app) handleStaffUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	name := strings.Join(strings.Fields(in.Name), " ")
 	if utf8.RuneCountInString(name) < 3 {
-		fail(w, http.StatusBadRequest, "اكتب اسم الموظف الكامل")
+		fail(w, http.StatusBadRequest, "أدخل اسم الموظف الكامل")
 		return
 	}
 	username, errMsg := cleanUsername(in.Username)
@@ -810,7 +810,7 @@ func (a *app) handleStaffUpdate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if other, err := a.store.StaffByUsername(username); err == nil && other.ID != cur.ID {
-		fail(w, http.StatusConflict, "اسم الدخول ده مستخدم بالفعل، اختار غيره")
+		fail(w, http.StatusConflict, "اسم الدخول هذا مستخدم بالفعل، اختر غيره")
 		return
 	}
 	active := cur.Active
@@ -840,7 +840,7 @@ func (a *app) handleStaffUpdate(w http.ResponseWriter, r *http.Request) {
 	}
 	if pw := strings.TrimSpace(in.Password); pw != "" {
 		if len(pw) < 6 {
-			fail(w, http.StatusBadRequest, "كلمة المرور ٦ حروف أو أرقام على الأقل")
+			fail(w, http.StatusBadRequest, "كلمة المرور ٦ أحرف أو أرقام على الأقل")
 			return
 		}
 		if err := a.store.SetStaffPassword(saved.ID, hashPassword(pw)); err != nil {
@@ -912,7 +912,7 @@ func (a *app) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 	if in.Lat == nil && in.Lon == nil {
 		at := strings.TrimSpace(in.ReportAt)
 		if !clockRE.MatchString(at) {
-			fail(w, http.StatusBadRequest, "اكتب خط العرض وخط الطول، أو خد موقعك الحالي")
+			fail(w, http.StatusBadRequest, "أدخل خط العرض وخط الطول، أو استخدم موقعك الحالي")
 			return
 		}
 		st, err := a.store.GetSettings()
@@ -929,7 +929,7 @@ func (a *app) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if in.Lat == nil || in.Lon == nil {
-		fail(w, http.StatusBadRequest, "اكتب خط العرض وخط الطول، أو خد موقعك الحالي")
+		fail(w, http.StatusBadRequest, "أدخل خط العرض وخط الطول، أو استخدم موقعك الحالي")
 		return
 	}
 	if *in.Lat < -90 || *in.Lat > 90 || *in.Lon < -180 || *in.Lon > 180 {
@@ -941,7 +941,7 @@ func (a *app) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 		radius = 150
 	}
 	if radius > 5000 {
-		fail(w, http.StatusBadRequest, "النطاق كبير أوي، خليه ٥٠٠٠ متر أو أقل")
+		fail(w, http.StatusBadRequest, "النطاق كبير جدًا، اجعله ٥٠٠٠ متر أو أقل")
 		return
 	}
 	reportAt := strings.TrimSpace(in.ReportAt)
@@ -949,7 +949,7 @@ func (a *app) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 		reportAt = a.reportAt()
 	}
 	if !clockRE.MatchString(reportAt) {
-		fail(w, http.StatusBadRequest, "وقت التقرير اليومي لازم يكون بالشكل 21:00")
+		fail(w, http.StatusBadRequest, "وقت التقرير اليومي يجب أن يكون بالشكل 21:00")
 		return
 	}
 	st := Settings{Lat: *in.Lat, Lon: *in.Lon, Radius: radius, Set: true, ReportAt: reportAt}

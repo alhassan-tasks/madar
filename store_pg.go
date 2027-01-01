@@ -269,7 +269,8 @@ func (s *pgStore) CreateEmpSession(x EmpSession) error {
 
 func (s *pgStore) EmpSessionStaff(tokenHash string, now time.Time) (Staff, error) {
 	st, err := scanStaff(s.db.QueryRow(`
-		SELECT s.id, s.name, s.phone, s.username, s.active, s.created_at, s.pass_hash
+		SELECT s.id, s.name, s.phone, s.username, s.active, s.created_at, s.pass_hash,
+			s.work_start, s.work_end, s.salary
 		FROM madar.emp_sessions e JOIN madar.staff s ON s.id = e.staff_id
 		WHERE e.token_hash = $1 AND e.expires_at > $2 AND s.active`, tokenHash, now))
 	if errors.Is(err, sql.ErrNoRows) {
