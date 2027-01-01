@@ -1356,7 +1356,7 @@ function office3dTag(T, name) {
   if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
   const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, depthTest: false }));
   sp.renderOrder = 10;
-  sp.scale.set(0.8, 0.21, 1);
+  sp.scale.set(0.9, 0.236, 1);
   return sp;
 }
 
@@ -1495,22 +1495,22 @@ function office3dLayout() {
     desk.position.set(x, 0, z);
     O3.root.add(desk);
     const chair = office3dChair(T);
-    chair.position.set(x, 0, z - 0.78);
+    chair.position.set(x, 0, z - 0.60);
     O3.root.add(chair);
     const person = office3dPerson(T, O3_COLORS[i % O3_COLORS.length], i, s.name);
-    person.position.set(x, -0.05, z - 0.26);
+    person.position.set(x, -0.20, z - 0.55);
     person.rotation.y = 0;
     person.scale.setScalar(1.26);
-    person.userData.baseY = -0.05;
+    person.userData.baseY = -0.20;
     O3.root.add(person);
     const tag = office3dTag(T, s.name);
-    tag.position.set(x, 2.2, z - 0.26);
+    tag.position.set(x, 1.12, z + 0.30);
     O3.root.add(tag);
     const mark = new T.Mesh(new T.TorusGeometry(0.16, 0.028, 8, 22), office3dMat(T, 0xd64545, 0.5, 0.1));
     mark.rotation.x = -Math.PI / 2;
     mark.position.set(x, 0.81, z);
     O3.root.add(mark);
-    O3.items.push({ id: s.id, desk: desk, chair: chair, person: person, mark: mark, tag: tag, baseZ: z - 0.78, status: '' });
+    O3.items.push({ id: s.id, desk: desk, chair: chair, person: person, mark: mark, tag: tag, baseZ: z - 0.60, status: '' });
   });
   O3.staffKey = staff.map((s) => s.id).join(',');
 }
