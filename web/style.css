@@ -638,3 +638,73 @@ body:has(#screen-admin:not([hidden])) .bar{background:linear-gradient(180deg,#0B
   #screen-admin .subtabs{gap:6px}
   #screen-admin .subtab{font-size:12.6px;padding:8px 10px}
 }
+
+/* ================= صفحة الموظف: الهوية النعناعية السينمائية ================= */
+/* الكارت الزجاجي الغامق بنفس روح صفحة الدخول، والاسم هو البطل: خط عربي
+   تقيل بحجم كبير وذهبي متدرج، وبياخد سطر كامل من غير أي قطع بـ«...». */
+#screen-checkin #empPunchCard{
+  max-width:520px;margin:10px auto 0;padding:30px 20px 22px;border-radius:24px;
+  background:linear-gradient(168deg,rgba(10,72,58,.80) 0%,rgba(6,42,35,.90) 100%);
+  backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1);
+  border:1px solid rgba(246,196,83,.62);
+  box-shadow:0 34px 70px -30px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,236,190,.06),
+    0 0 46px -18px rgba(246,196,83,.35);
+  animation:gateIn .85s cubic-bezier(.2,.85,.25,1) both}
+#screen-checkin #empPunchCard::after{
+  background:linear-gradient(100deg,transparent 0%,rgba(255,240,196,.14) 48%,transparent 100%);
+  animation:gateShimmer 11s ease-in-out 2.5s infinite}
+#empPunchCard > *{animation:gateRise .7s cubic-bezier(.2,.85,.25,1) both}
+#empPunchCard > *:nth-child(2){animation-delay:.07s}
+#empPunchCard > *:nth-child(3){animation-delay:.14s}
+#empPunchCard > *:nth-child(4){animation-delay:.21s}
+#empPunchCard > *:nth-child(5){animation-delay:.28s}
+#empPunchCard > *:nth-child(6){animation-delay:.35s}
+#empPunchCard > *:nth-child(7){animation-delay:.42s}
+
+/* الاسم: خط عربي تقيل، كبير، ذهبي متدرج، ومقصوصش أبدًا */
+#empPunchCard .hello{
+  font-family:"Cairo","Tajawal","Noto Kufi Arabic","Segoe UI",Tahoma,sans-serif;
+  font-weight:900;font-size:clamp(32px,9.2vw,40px);line-height:1.5;letter-spacing:0;
+  text-align:center;margin:0 0 2px;padding:0 2px 6px;
+  white-space:normal;overflow-wrap:anywhere;word-break:normal;text-overflow:clip;
+  background:linear-gradient(180deg,#fff6d2 0%,#f6c453 48%,#cf9a24 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 6px 20px rgba(246,196,83,.35))}
+
+#empPunchCard .mystate{
+  margin:0 0 2px;text-align:center;font-size:15px;font-weight:700;line-height:1.75;
+  color:#d5f4e8;min-height:0}
+#empPunchCard .mystate.ok{color:#7bf3c4}
+#empPunchCard .mystate.warn{color:#f6c453}
+
+/* الزرارين: أخضر زاهي وانصراف برتقالي، بحواف ذهبية رفيعة وظل */
+#empPunchCard .punch-btns{gap:12px;margin-top:18px}
+#empPunchCard .punch{
+  min-height:86px;border-radius:18px;font-size:23px;font-weight:900;letter-spacing:0;
+  border:1px solid rgba(246,196,83,.72);
+  box-shadow:0 18px 34px -18px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.3),
+    0 0 26px -14px rgba(246,196,83,.55);
+  text-shadow:0 2px 6px rgba(0,0,0,.35)}
+#empPunchCard .punch svg{width:28px;height:28px;flex:0 0 28px;filter:drop-shadow(0 2px 6px rgba(0,0,0,.4))}
+#empPunchCard .punch.in{background:linear-gradient(180deg,#1ecf8f 0%,#0d8f63 100%);color:#04231a;text-shadow:0 1px 0 rgba(255,255,255,.25)}
+#empPunchCard .punch.out{background:linear-gradient(180deg,#f59e0b 0%,#c25e0a 100%);color:#fff}
+
+#empPunchCard .hint{
+  margin-top:16px;text-align:center;font-size:13.2px;line-height:1.85;color:#bfe9d9}
+#empPunchCard .hint.warn{color:#ffd9a3}
+#empPunchCard .toolbar{margin:6px 0 0;justify-content:center}
+#empPunchCard .btn.link{
+  color:#f6c453;font-weight:800;font-size:13.5px;padding:8px 12px;border-radius:11px;
+  border:1px solid rgba(246,196,83,.35);background:rgba(4,34,28,.35)}
+#empPunchCard .btn.link:active{transform:scale(.97)}
+
+/* الفوتر الهادي تحت الكارت — بيظهر بس بعد الدخول */
+body:has(#empPunchCard:not([hidden])) #screen-checkin .foot-note{
+  display:block;max-width:420px;margin:18px auto 4px;text-align:center;
+  font-size:11.9px;line-height:1.8;color:#9fd8c4}
+
+@media (max-width:400px){
+  #screen-checkin #empPunchCard{padding:26px 16px 20px;border-radius:22px}
+  #empPunchCard .punch{min-height:82px;font-size:21px}
+  #empPunchCard .hello{font-size:clamp(29px,9vw,34px)}
+}
