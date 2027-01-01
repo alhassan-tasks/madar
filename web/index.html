@@ -94,21 +94,38 @@
 
 <!-- ============ the employee screen ============ -->
 <main id="screen-checkin" class="wrap">
+  <div class="gate-hero">
+    <span class="gate-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><ellipse cx="16" cy="16" rx="10" ry="4.6" fill="none" stroke="currentColor" stroke-width="1.8" transform="rotate(-28 16 16)"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>
+    </span>
+    <h1 class="gate-name">مدار</h1>
+    <p class="gate-tag">سجّل حضورك وانصرافك من موبايلك</p>
+    <span class="gate-rule" aria-hidden="true"></span>
+    <p class="gate-ayah">﴿وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ﴾</p>
+    <p class="gate-ayah-src">سورة النجم — ٣٩</p>
+  </div>
+
   <section class="card punch-card" id="empLoginCard">
     <h2 class="card-title">دخول الموظف</h2>
     <p class="hint">اكتب اسم الدخول وكلمة المرور اللي المدير اداهم لك. هتفضل داخل على الموبايل ده، مش هتكتبهم كل مرة.</p>
-    <p class="hint"><b>لو انت المدير:</b> اكتب بريدك الإلكتروني في خانة «اسم الدخول» بنفس كلمة المرور — هتفتح لوحة المدير على طول.</p>
+    <p class="hint hint-quiet"><b>لو انت المدير:</b> اكتب بريدك الإلكتروني في خانة «اسم الدخول» بنفس كلمة المرور — هتفتح لوحة المدير على طول.</p>
     <div class="field">
       <label for="eUser">اسم الدخول (أو بريد المدير)</label>
-      <input id="eUser" dir="ltr" autocomplete="username" placeholder="مثال: ahmed" >
+      <div class="field-box">
+        <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg></span>
+        <input id="eUser" dir="ltr" autocomplete="username" placeholder="مثال: ahmed" >
+      </div>
     </div>
     <div class="field">
       <label for="ePass">كلمة المرور</label>
-      <input id="ePass" type="password" autocomplete="current-password">
+      <div class="field-box">
+        <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span>
+        <input id="ePass" type="password" autocomplete="current-password">
+      </div>
     </div>
     <p class="form-error" id="empLoginError" hidden></p>
-    <div class="toolbar"><button class="btn primary" id="btnEmpLogin" type="button">دخول</button></div>
-    <p class="hint" style="margin-top:10px">لو الشاشة فضلت فاضية أو الزرار مش بيعمل حاجة، اعمل تحديث للصفحة (اسحب لتحت).</p>
+    <button class="btn primary gate-btn" id="btnEmpLogin" type="button">دخول</button>
+    <p class="hint hint-quiet" style="margin-top:14px">لو الشاشة فضلت فاضية أو الزرار مش بيعمل حاجة، اعمل تحديث للصفحة (اسحب لتحت).</p>
     <noscript><p class="form-error" style="display:block">الجافاسكربت مقفول في المتصفح، والصفحة محتاجاه عشان تدخل. فعّله أو افتح الصفحة في متصفح تاني.</p></noscript>
   </section>
 

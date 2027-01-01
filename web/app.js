@@ -191,6 +191,7 @@ function showScreen(which) {
   $('screen-admin').hidden = !admin;
   $('btnAdmin').hidden = admin || !(S && S.isManager);
   $('btnBack').hidden = !admin;
+  document.body.classList.toggle('auth-view', !admin);
   $('barSub').textContent = admin ? 'لوحة المدير: الحضور والغياب والمكان' : 'سجّل حضورك وانصرافك من موبايلك';
   if (admin) renderAdmin();
   window.scrollTo({ top: 0 });
