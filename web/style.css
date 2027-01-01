@@ -518,3 +518,20 @@ body:has(#screen-checkin:not([hidden])){background:#2b1d16}
 #screen-checkin .install-card .btn.primary{background:linear-gradient(180deg,#ffe9a8 0%,#f6c453 45%,#d9a520 100%);
   color:#241a02;border:0;font-weight:800;box-shadow:0 12px 24px -14px rgba(246,196,83,.55)}
 #screen-checkin .install-card{border-color:rgba(246,196,83,.34)}
+
+/* ---------- صفحة الدخول المختصرة ---------- */
+#screen-checkin #installCard{display:none !important}
+#screen-checkin .gate-card{max-width:440px;margin:0 auto;padding:26px 20px 24px}
+.gate-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:2px 0 16px}
+.gate-brand .gate-mark{width:34px;height:34px;border-radius:11px;margin:0;flex:0 0 34px}
+.gate-brand .gate-mark svg{width:20px;height:20px}
+.gate-name.sm{font-size:27px;line-height:1.2;margin:0;background:linear-gradient(180deg,#fff3cf 0%,#f6c453 52%,#c08f1f 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;font-weight:800}
+#screen-checkin .gate-card .gate-ayah{margin:0 0 18px;text-align:center;font-size:clamp(18px,4.8vw,22px);line-height:1.95}
+#screen-checkin .gate-card .gate-ayah-sm{margin:16px 0 0;font-size:15px;color:#cfae74;opacity:.9;line-height:1.9}
+#screen-checkin .gate-card .field{margin-bottom:11px}
+#screen-checkin .gate-card .gate-btn{margin-top:4px}
+@media (max-width:400px){
+  #screen-checkin .gate-card{padding:20px 15px 20px}
+  .gate-name.sm{font-size:24px}
+}
