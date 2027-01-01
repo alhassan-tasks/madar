@@ -428,8 +428,8 @@ body.auth-view .bar{background:linear-gradient(180deg,#241811 0%,#1c130d 100%);
   box-shadow:0 1px 0 rgba(246,196,83,.32),0 14px 30px -18px rgba(0,0,0,.9)}
 /* الخلفية الغامقة على الشاشة نفسها (مش على البودي) عشان الصفحة تفضل غامقة
    في أي وضع — فاتح أو غامق — حتى لو الجافاسكربت لسه محمّلش. */
-#screen-checkin{max-width:none;width:100%;min-height:calc(100vh - 62px);
-  padding:22px 14px 30px;
+#screen-checkin{max-width:none;width:100%;min-height:calc(100vh - 71px);
+  padding:20px 14px 10px;
   background:
     radial-gradient(820px 460px at 50% -10%, #4a3323 0%, rgba(74,51,35,0) 62%),
     radial-gradient(620px 420px at 100% 104%, rgba(245,179,1,.10), transparent 66%),
