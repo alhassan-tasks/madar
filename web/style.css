@@ -420,11 +420,11 @@ body.auth-view{
     radial-gradient(820px 460px at 50% -10%, #4a3323 0%, rgba(74,51,35,0) 62%),
     radial-gradient(620px 420px at 100% 104%, rgba(245,179,1,.10), transparent 66%),
     radial-gradient(560px 400px at 0% 88%, rgba(245,179,1,.06), transparent 68%),
-    linear-gradient(180deg,#0057B8 0%,#004B93 55%,#002a58 100%);
-  background-color:#002a58;
+    linear-gradient(180deg,#3ECF9E 0%,#23B98A 55%,#0B3D33 100%);
+  background-color:#0B3D33;
 }
 body:has(#screen-checkin:not([hidden])) .bar,
-body.auth-view .bar{background:linear-gradient(180deg,#002F63 0%,#062f5e 100%);
+body.auth-view .bar{background:linear-gradient(180deg,#0B3D33 0%,#0A3A30 100%);
   box-shadow:0 1px 0 rgba(246,196,83,.32),0 14px 30px -18px rgba(0,0,0,.9)}
 /* الخلفية الغامقة على الشاشة نفسها (مش على البودي) عشان الصفحة تفضل غامقة
    في أي وضع — فاتح أو غامق — حتى لو الجافاسكربت لسه محمّلش. */
@@ -434,11 +434,11 @@ body.auth-view .bar{background:linear-gradient(180deg,#002F63 0%,#062f5e 100%);
     radial-gradient(820px 460px at 50% -10%, #4a3323 0%, rgba(74,51,35,0) 62%),
     radial-gradient(620px 420px at 100% 104%, rgba(245,179,1,.10), transparent 66%),
     radial-gradient(560px 400px at 0% 88%, rgba(245,179,1,.06), transparent 68%),
-    linear-gradient(180deg,#0057B8 0%,#004B93 55%,#002a58 100%);
-  background-color:#002a58;color:#eaf2ff}
+    linear-gradient(180deg,#3ECF9E 0%,#23B98A 55%,#0B3D33 100%);
+  background-color:#0B3D33;color:#eefaf5}
 #screen-checkin[hidden]{display:none !important}
-html{background:#002a58}
-body:has(#screen-checkin:not([hidden])){background:#002a58}
+html{background:#0B3D33}
+body:has(#screen-checkin:not([hidden])){background:#0B3D33}
 
 .gate-hero{text-align:center;padding:12px 6px 20px}
 .gate-mark{display:inline-grid;place-items:center;width:46px;height:46px;border-radius:14px;color:#f6c453;
@@ -450,14 +450,14 @@ body:has(#screen-checkin:not([hidden])){background:#002a58}
   -webkit-background-clip:text;background-clip:text;
   -webkit-text-fill-color:transparent;color:transparent;
   filter:drop-shadow(0 6px 18px rgba(246,196,83,.22))}
-.gate-tag{margin:6px 0 0;font-size:13.6px;font-weight:400;color:#c9dbf5}
+.gate-tag{margin:6px 0 0;font-size:13.6px;font-weight:400;color:#cdf3e4}
 .gate-rule{display:block;width:132px;height:1px;margin:14px auto 0;
   background:linear-gradient(90deg,transparent,#f6c453,transparent)}
 .gate-ayah{margin:18px 0 0;letter-spacing:0;word-spacing:0;font-weight:600;
   font-family:"Amiri","Scheherazade New","Traditional Arabic","Noto Naskh Arabic","Segoe UI",Tahoma,serif;
   font-size:clamp(20px,5.4vw,26px);line-height:2;color:#f3d489;
   text-shadow:0 2px 14px rgba(246,196,83,.18)}
-.gate-ayah-src{margin:4px 0 0;font-size:12px;color:#a8bedd;letter-spacing:0}
+.gate-ayah-src{margin:4px 0 0;font-size:12px;color:#9bd8c1;letter-spacing:0}
 
 #screen-checkin .card{position:relative;overflow:hidden;
   background:linear-gradient(168deg,rgba(58,40,29,.96) 0%,rgba(36,25,18,.98) 100%);
@@ -473,22 +473,22 @@ body:has(#screen-checkin:not([hidden])){background:#002a58}
 @keyframes gateShimmer{0%,78%{left:-60%}92%,100%{left:118%}}
 
 #screen-checkin .card-title{color:#f5c76a;font-size:17px;margin-bottom:10px}
-#screen-checkin .hint{color:#b9cdea}
-#screen-checkin .hint b{color:#f2f7ff}
-#screen-checkin .hint-quiet{color:#9fb4d6;font-size:12.2px}
-#screen-checkin .punch-card label,#screen-checkin .field label{color:#dbe7fa}
+#screen-checkin .hint{color:#a9e2cd}
+#screen-checkin .hint b{color:#f2fdf8}
+#screen-checkin .hint-quiet{color:#8fcbb4;font-size:12.2px}
+#screen-checkin .punch-card label,#screen-checkin .field label{color:#d8f5ea}
 
-#screen-checkin .field-box{display:flex;align-items:center;gap:9px;background:rgba(6,28,60,.9);
+#screen-checkin .field-box{display:flex;align-items:center;gap:9px;background:rgba(4,34,28,.9);
   border:1px solid rgba(246,196,83,.26);border-radius:14px;padding:0 12px;
   transition:border-color .18s,box-shadow .18s,background .18s}
-#screen-checkin .field-box:focus-within{border-color:rgba(246,196,83,.85);background:rgba(8,36,76,.95);
+#screen-checkin .field-box:focus-within{border-color:rgba(246,196,83,.85);background:rgba(6,46,38,.95);
   box-shadow:0 0 0 3px rgba(246,196,83,.16),0 0 22px -8px rgba(246,196,83,.5)}
 #screen-checkin .f-ico{display:grid;place-items:center;color:#d9a94a;flex:0 0 20px}
 #screen-checkin .f-ico svg{width:19px;height:19px}
 #screen-checkin .field-box input,#screen-checkin .field input{border:0;background:transparent;box-shadow:none;
-  color:#f7fbff;font-size:15.5px;padding:14px 0;width:100%;min-width:0}
+  color:#f7fffb;font-size:15.5px;padding:14px 0;width:100%;min-width:0}
 #screen-checkin .field-box input:focus,#screen-checkin .field input:focus{outline:none;box-shadow:none}
-#screen-checkin .field-box input::placeholder{color:#7b93b8}
+#screen-checkin .field-box input::placeholder{color:#6fa593}
 
 #screen-checkin .gate-btn{display:block;width:100%;margin-top:8px;padding:15px 18px;border:0;border-radius:14px;
   font-size:17px;font-weight:800;letter-spacing:0;color:#241a02;
@@ -499,10 +499,10 @@ body:has(#screen-checkin:not([hidden])){background:#002a58}
 
 #screen-checkin .form-error{background:rgba(160,22,34,.22);color:#ffc9c4;border:1px solid rgba(255,120,110,.4)}
 #screen-checkin .hello{color:#f5c76a}
-#screen-checkin .mystate{color:#dbe7fa}
+#screen-checkin .mystate{color:#d8f5ea}
 #screen-checkin .mystate.ok{color:#6ee7b7}
 #screen-checkin .mystate.warn{color:#f6c453}
-#screen-checkin .foot-note{color:#9fb4d6;font-size:11.5px;margin-top:20px}
+#screen-checkin .foot-note{color:#8fcbb4;font-size:11.5px;margin-top:20px}
 
 @media (min-width:760px){
   #screen-checkin{padding-top:32px}
@@ -528,7 +528,7 @@ body:has(#screen-checkin:not([hidden])){background:#002a58}
 .gate-name.sm{font-size:27px;line-height:1.2;margin:0;background:linear-gradient(180deg,#fff3cf 0%,#f6c453 52%,#c08f1f 100%);
   -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;font-weight:800}
 #screen-checkin .gate-card .gate-ayah{margin:0 0 18px;text-align:center;font-size:clamp(18px,4.8vw,22px);line-height:1.95}
-#screen-checkin .gate-card .gate-ayah-sm{margin:16px 0 0;font-size:15px;color:#c9dbf5;opacity:.9;line-height:1.9}
+#screen-checkin .gate-card .gate-ayah-sm{margin:16px 0 0;font-size:15px;color:#cdf3e4;opacity:.9;line-height:1.9}
 #screen-checkin .gate-card .field{margin-bottom:11px}
 #screen-checkin .gate-card .gate-btn{margin-top:4px}
 @media (max-width:400px){
@@ -555,11 +555,11 @@ body:has(#screen-checkin:not([hidden])){background:#002a58}
   background:
     radial-gradient(720px 340px at 50% -6%, rgba(246,196,83,.20), rgba(246,196,83,0) 62%),
     radial-gradient(560px 380px at 88% 96%, rgba(246,196,83,.08), transparent 68%),
-    linear-gradient(180deg,#0057B8 0%,#004B93 46%,#002F63 100%)}
+    linear-gradient(180deg,#3ECF9E 0%,#23B98A 46%,#0B3D33 100%)}
 #screen-checkin::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.45) 100%)}
 #screen-checkin #empLoginCard{
-  background:linear-gradient(168deg,rgba(20,72,138,.74) 0%,rgba(8,34,72,.86) 100%);
+  background:linear-gradient(168deg,rgba(10,72,58,.78) 0%,rgba(6,42,35,.88) 100%);
   backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1);
   border:1px solid rgba(246,196,83,.62);
   box-shadow:0 34px 70px -30px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,236,190,.06),
@@ -573,7 +573,7 @@ body:has(#screen-checkin:not([hidden])){background:#002a58}
   filter:drop-shadow(0 3px 16px rgba(246,196,83,.45))}
 #empLoginCard .field:nth-of-type(1) .f-ico{color:#37d6c0;filter:drop-shadow(0 0 8px rgba(55,214,192,.45))}
 #empLoginCard .field:nth-of-type(2) .f-ico{color:#f6c453;filter:drop-shadow(0 0 8px rgba(246,196,83,.45))}
-#screen-checkin .field-box{border-color:rgba(246,196,83,.32);background:rgba(4,24,52,.55)}
+#screen-checkin .field-box{border-color:rgba(246,196,83,.32);background:rgba(4,34,28,.55)}
 #screen-checkin .gate-btn{box-shadow:0 20px 36px -16px rgba(246,196,83,.75),inset 0 1px 0 rgba(255,255,255,.6),
   0 0 30px -10px rgba(246,196,83,.55)}
 @keyframes gateRise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
@@ -588,18 +588,18 @@ body:has(#screen-checkin:not([hidden])){background:#002a58}
   background:
     radial-gradient(760px 340px at 50% -8%, rgba(246,196,83,.16), rgba(246,196,83,0) 62%),
     radial-gradient(620px 420px at 92% 100%, rgba(120,140,255,.10), transparent 68%),
-    linear-gradient(180deg,#003a74 0%,#002449 50%,#001a35 100%)}
+    linear-gradient(180deg,#2FBF95 0%,#0A362D 50%,#062A24 100%)}
 #screen-admin::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
   background:radial-gradient(125% 95% at 50% 40%, rgba(0,0,0,0) 42%, rgba(0,0,0,.5) 100%)}
 #screen-admin > *{max-width:900px;margin-inline:auto}
-body:has(#screen-admin:not([hidden])) .bar{background:linear-gradient(180deg,#002F63 0%,#062f5e 100%);
+body:has(#screen-admin:not([hidden])) .bar{background:linear-gradient(180deg,#0B3D33 0%,#0A3A30 100%);
   box-shadow:0 1px 0 rgba(246,196,83,.32),0 14px 30px -18px rgba(0,0,0,.9)}
 #screen-admin .card,#screen-admin .cnt{
   background:linear-gradient(165deg,rgba(255,252,246,.96),rgba(247,241,232,.92));
   border:1px solid rgba(246,196,83,.4);border-radius:18px;
   box-shadow:0 22px 46px -26px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.6);
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-#screen-admin .card-title{color:#123a68}
+#screen-admin .card-title{color:#0B3D33}
 #screen-admin .seg-bar{background:rgba(20,14,10,.55);border:1px solid rgba(246,196,83,.28);border-radius:15px;padding:5px}
 #screen-admin .seg{color:#e2d3bd;border-radius:11px}
 #screen-admin .seg.is-on{color:#fff}
@@ -608,7 +608,7 @@ body:has(#screen-admin:not([hidden])) .bar{background:linear-gradient(180deg,#00
 #screen-admin .seg[data-rep="month"]{box-shadow:inset 0 0 0 1.5px rgba(219,39,119,.6)}
 #screen-admin .seg[data-rep="month"].is-on{background:linear-gradient(180deg,#db2777,#9d174d);box-shadow:0 8px 20px -10px rgba(219,39,119,.9)}
 #screen-admin .subtab{display:inline-flex;align-items:center;gap:6px;background:rgba(255,252,246,.95);
-  border:1.5px solid rgba(246,196,83,.32);border-radius:13px;font-weight:800;color:#12395f;
+  border:1.5px solid rgba(246,196,83,.32);border-radius:13px;font-weight:800;color:#0B3D33;
   box-shadow:0 10px 22px -16px rgba(0,0,0,.9)}
 #screen-admin .subtab .cin-ico{width:16px;height:16px;fill:currentColor;flex:none}
 #screen-admin .subtab[data-view="office"]{color:#0f766e;border-color:rgba(13,148,136,.55);background:rgba(240,253,250,.96)}
@@ -625,7 +625,7 @@ body:has(#screen-admin:not([hidden])) .bar{background:linear-gradient(180deg,#00
 #screen-admin .subtab[data-view="staff"].is-on{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border-color:#15803d}
 #screen-admin .subtab[data-view="place"].is-on{background:linear-gradient(180deg,#f97316,#c2410c);color:#fff;border-color:#c2410c}
 #screen-admin .subtab[data-view="account"].is-on{background:linear-gradient(180deg,#0ea5e9,#0284c7);color:#fff;border-color:#0284c7}
-#screen-admin .btn.ghost{background:rgba(255,252,246,.96);border:1.5px solid rgba(246,196,83,.32);color:#12395f}
+#screen-admin .btn.ghost{background:rgba(255,252,246,.96);border:1.5px solid rgba(246,196,83,.32);color:#0B3D33}
 #screen-admin #btnToday{background:linear-gradient(180deg,#fbbf24,#d97706);border-color:#b45309;color:#2b1a02;
   box-shadow:0 12px 24px -14px rgba(217,119,6,.95)}
 #screen-admin #btnDayPrint,#screen-admin #btnMonthPrint,#screen-admin #btnPayrollPrint{
