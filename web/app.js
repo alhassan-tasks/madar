@@ -546,6 +546,70 @@ function renderAccount() {
   $('mEmail').value = me.email || '';
 }
 
+/* المديرون: قائمة للمالك بس، كل مدير بكارت وبلونه، وحساب المالك ما يتحذفش. */
+function renderManagers() {
+  const list = (S && S.managers) || [];
+  const box = $('managersList');
+  if (!box) return;
+  if (!list.length) {
+    box.innerHTML = '<p class="latest-empty">لا يوجد مديرون بعد.</p>';
+    return;
+  }
+  box.innerHTML = list.map((m, i) => {
+    const owner = m.role === 'owner';
+    return `<div class="mgr-card" style="--sc:${owner ? '#f6c453' : staffColorOf(m)};animation-delay:${i * 55}ms">
+      <span class="sc-ava">${esc(staffInitial(m.name))}</span>
+      <div class="mgr-main">
+        <b class="mgr-name">${esc(m.name)}</b>
+        <span class="mgr-mail" dir="ltr">${esc(m.email)}</span>
+        <span class="mgr-role ${owner ? 'owner' : ''}">${owner ? 'المالك' : 'مدير'}</span>
+      </div>
+      ${owner ? '' : `<button class="btn link danger mgr-del" data-mgr-del="${esc(m.id)}" type="button">حذف</button>`}
+    </div>`;
+  }).join('');
+}
+
+async function addManager() {
+  const err = $('mgError');
+  err.hidden = true;
+  const body = {
+    name: ($('mgName').value || '').trim(),
+    email: ($('mgEmail').value || '').trim(),
+    password: $('mgPass').value || '',
+  };
+  const show = (m) => { err.textContent = m; err.hidden = false; };
+  if (body.name.length < 2) return show('أدخل اسم المدير');
+  if (!body.email.includes('@')) return show('أدخل بريدًا إلكترونيًا صحيحًا');
+  if (body.password.length < 6) return show('كلمة المرور ٦ أحرف أو أرقام على الأقل');
+  const btn = $('btnAddManager');
+  btn.disabled = true;
+  try {
+    await api('POST', '/api/managers', body);
+    $('mgName').value = '';
+    $('mgEmail').value = '';
+    $('mgPass').value = '';
+    await load(true);
+    renderAdmin();
+    toast('تمت إضافة المدير');
+  } catch (e) {
+    show(e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function deleteManager(id, name) {
+  if (!confirm(`حذف المدير «${name}»؟ سيفقد الدخول فورًا.`)) return;
+  try {
+    await api('DELETE', `/api/managers/${encodeURIComponent(id)}`);
+    await load(true);
+    renderAdmin();
+    toast('تم حذف المدير');
+  } catch (e) {
+    opError('تعذّر الحذف: ' + e.message);
+  }
+}
+
 function renderAdmin() {
   if (!S || !S.isManager) return;
   document.querySelectorAll('.subtab').forEach((b) => b.classList.toggle('is-on', b.dataset.view === AVIEW));
@@ -557,6 +621,10 @@ function renderAdmin() {
   $('view-staff').hidden = AVIEW !== 'staff';
   $('view-place').hidden = AVIEW !== 'place';
   $('view-account').hidden = AVIEW !== 'account';
+  const isOwner = !!(S.me && S.me.role === 'owner');
+  if ($('tabManagers')) $('tabManagers').hidden = !isOwner;
+  if (AVIEW === 'managers' && !isOwner) AVIEW = 'report';
+  $('view-managers').hidden = AVIEW !== 'managers';
   document.querySelectorAll('.seg').forEach((b) => b.classList.toggle('is-on', b.dataset.rep === REP));
   if (AVIEW === 'report' && REP === 'day') renderTodayAdmin();
   if (AVIEW === 'report' && REP === 'month') renderMonthAdmin();
@@ -567,6 +635,7 @@ function renderAdmin() {
   if (AVIEW === 'staff') renderStaffAdmin();
   if (AVIEW === 'place') renderPlace();
   if (AVIEW === 'account') renderAccount();
+  if (AVIEW === 'managers') renderManagers();
 }
 
 function render() {
@@ -764,6 +833,13 @@ document.addEventListener('DOMContentLoaded', () => {
   if ($('office3dToggle')) $('office3dToggle').addEventListener('click', () => {
     if (O3 || o3busy) { try { localStorage.setItem('madar_office_3d', '0'); } catch (e) {} o3forced2d = true; office3dStop(); officeUse2d('off'); }
     else { try { localStorage.setItem('madar_office_3d', '1'); } catch (e) {} o3forced2d = false; office3dOpen(); }
+  });
+  if ($('btnAddManager')) $('btnAddManager').addEventListener('click', addManager);
+  document.addEventListener('click', (e) => {
+    const d = e.target.closest && e.target.closest('[data-mgr-del]');
+    if (!d) return;
+    const m = ((S && S.managers) || []).find((x) => x.id === d.dataset.mgrDel);
+    deleteManager(d.dataset.mgrDel, m ? m.name : '');
   });
   document.querySelectorAll('.subtab').forEach((b) => b.addEventListener('click', () => {
     AVIEW = b.dataset.view;

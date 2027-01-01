@@ -5,10 +5,13 @@ import "time"
 // Manager is the one account that opens the reports. Employees never sign in:
 // they pick their name on the check-in screen.
 type Manager struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Email     string    `json:"email"`
-	PassHash  string    `json:"passHash"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Email    string `json:"email"`
+	PassHash string `json:"passHash"`
+	// Role is "owner" (the account that made the app, never deleted) or
+	// "manager" (same powers, but the owner can remove him at any time).
+	Role      string    `json:"role"`
 	CreatedAt time.Time `json:"createdAt"`
 }
 
@@ -100,6 +103,8 @@ type Store interface {
 	ManagerByEmail(email string) (Manager, error)
 	ManagerByID(id string) (Manager, error)
 	UpdateManager(id, name, email, passHash string) error
+	ListManagers() ([]Manager, error)
+	DeleteManager(id string) error
 
 	CreateSession(s Session) error
 	SessionManager(tokenHash string, now time.Time) (Manager, error)

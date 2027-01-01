@@ -41,6 +41,7 @@ func openFile(path string) (*fileStore, error) {
 	} else if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
+	s.ensureOwner()
 	return s, nil
 }
 
@@ -73,7 +74,65 @@ func (s *fileStore) CreateManager(m Manager) error {
 			return errConflict
 		}
 	}
+	if m.Role == "" {
+		m.Role = "manager"
+	}
 	s.d.Managers = append(s.d.Managers, m)
+	s.ensureOwner()
+	return s.save()
+}
+
+// ensureOwner keeps exactly one owner: the oldest account, if none is marked.
+func (s *fileStore) ensureOwner() {
+	for _, m := range s.d.Managers {
+		if m.Role == "owner" {
+			return
+		}
+	}
+	if len(s.d.Managers) == 0 {
+		return
+	}
+	oldest := 0
+	for i := range s.d.Managers {
+		if s.d.Managers[i].CreatedAt.Before(s.d.Managers[oldest].CreatedAt) {
+			oldest = i
+		}
+	}
+	s.d.Managers[oldest].Role = "owner"
+}
+
+func (s *fileStore) ListManagers() ([]Manager, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := make([]Manager, len(s.d.Managers))
+	copy(out, s.d.Managers)
+	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.Before(out[j].CreatedAt) })
+	return out, nil
+}
+
+func (s *fileStore) DeleteManager(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	keep := s.d.Managers[:0]
+	found := false
+	for _, m := range s.d.Managers {
+		if m.ID == id && m.Role != "owner" {
+			found = true
+			continue
+		}
+		keep = append(keep, m)
+	}
+	s.d.Managers = keep
+	if !found {
+		return errNotFound
+	}
+	kept := s.d.Sessions[:0]
+	for _, x := range s.d.Sessions {
+		if x.ManagerID != id {
+			kept = append(kept, x)
+		}
+	}
+	s.d.Sessions = kept
 	return s.save()
 }
 

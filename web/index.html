@@ -179,6 +179,7 @@
     <button class="subtab subtab-staff" data-view="staff" type="button"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5z"/><circle cx="17.5" cy="9.5" r="2.4"/><path d="M15.5 13.4c2.6.2 4.4 1.9 5 4.6h-4.2"/></svg>الموظفون</button>
     <button class="subtab subtab-place" data-view="place" type="button"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c3.6 0 6.5 2.9 6.5 6.5 0 4.6-6.5 12-6.5 12S5.5 13.6 5.5 9c0-3.6 2.9-6.5 6.5-6.5Zm0 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg>موقع الشركة</button>
     <button class="subtab subtab-account" data-view="account" type="button"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.5 13.6 5l2.9-.4 1 2.8 2.6 1.4-1 2.8 1 2.8-2.6 1.4-1 2.8-2.9-.4L12 21.5 10.4 19l-2.9.4-1-2.8L3.9 15.2l1-2.8-1-2.8 2.6-1.4 1-2.8 2.9.4z" opacity=".35"/></svg>الحساب</button>
+    <button class="subtab subtab-managers" data-view="managers" type="button" id="tabManagers" hidden><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6zM18.5 5.6l1.2 1.2 2.3-2.3"/></svg>المديرون</button>
   </nav>
 
   <section id="view-report">
@@ -352,6 +353,32 @@
       </div>
       <p class="form-error" id="accountError" hidden></p>
     </div>
+  </section>
+
+  <section id="view-managers" hidden>
+    <div class="card">
+      <h2 class="card-title">إضافة مدير</h2>
+      <p class="hint">المدير له نفس صلاحياتك في كل شيء: الموظفون، الموقع، التقارير، الرواتب والحساب. أنت وحدك من يضيفه أو يحذفه.</p>
+      <div class="field">
+        <label for="mgName">الاسم</label>
+        <input id="mgName" autocomplete="off" placeholder="اسم المدير">
+      </div>
+      <div class="field">
+        <label for="mgEmail">البريد الإلكتروني (يُستخدم للدخول)</label>
+        <input id="mgEmail" type="email" dir="ltr" autocomplete="off" placeholder="manager@example.com">
+      </div>
+      <div class="field">
+        <label for="mgPass">كلمة المرور</label>
+        <input id="mgPass" type="password" dir="ltr" autocomplete="new-password" placeholder="٦ أحرف أو أرقام على الأقل">
+      </div>
+      <div class="toolbar"><button class="btn primary" id="btnAddManager" type="button">إضافة المدير</button></div>
+      <p class="form-error" id="mgError" hidden></p>
+    </div>
+    <section class="card">
+      <h2 class="card-title">المديرون</h2>
+      <p class="hint">حساب المالك لا يُحذف ولا يُعدَّل من هنا.</p>
+      <div id="managersList" class="mgr-list"></div>
+    </section>
   </section>
 </main>
 

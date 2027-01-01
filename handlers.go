@@ -163,6 +163,8 @@ type stateOut struct {
 	MonthRecs  any    `json:"monthRecords,omitempty"`
 	Settings   any    `json:"settings,omitempty"`
 	Payroll    any    `json:"payroll,omitempty"`
+	// Managers is the owner's list of accounts. It is sent to the owner only.
+	Managers any `json:"managers,omitempty"`
 	// StaffCount is the only thing the opening screen needs, and the only
 	// thing an anonymous visitor is told about the team.
 	StaffCount int `json:"staffCount"`
@@ -220,7 +222,19 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if signedIn {
-		out.Me = map[string]any{"id": me.ID, "name": me.Name, "email": me.Email}
+		out.Me = map[string]any{"id": me.ID, "name": me.Name, "email": me.Email, "role": me.Role}
+		if me.Role == "owner" {
+			if list, err := a.store.ListManagers(); err == nil {
+				rows := make([]map[string]any, 0, len(list))
+				for _, m := range list {
+					rows = append(rows, map[string]any{
+						"id": m.ID, "name": m.Name, "email": m.Email, "role": m.Role,
+						"createdAt": m.CreatedAt,
+					})
+				}
+				out.Managers = rows
+			}
+		}
 	} else if isEmployee {
 		out.Me = map[string]any{"id": emp.ID, "name": emp.Name}
 		records, err := a.store.RecordsDay(a.today())
@@ -335,7 +349,7 @@ func (a *app) handleSetup(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "كلمة المرور ٦ أحرف أو أرقام على الأقل")
 		return
 	}
-	m := Manager{ID: newID(), Name: in.Name, Email: in.Email, PassHash: hashPassword(in.Password), CreatedAt: time.Now()}
+	m := Manager{ID: newID(), Name: in.Name, Email: in.Email, PassHash: hashPassword(in.Password), Role: "owner", CreatedAt: time.Now()}
 	if err := a.store.CreateManager(m); err != nil {
 		if errors.Is(err, errConflict) {
 			fail(w, http.StatusConflict, "هذا البريد مستخدم بالفعل")
@@ -387,6 +401,92 @@ func (a *app) handleLogout(w http.ResponseWriter, r *http.Request) {
 }
 
 // handleManagerUpdate changes the manager's own name, email or password.
+// ------------------------------ managers ------------------------------
+// المالك هو اللي أنشأ التطبيق، وحسابه ما يتحذفش من الواجهة أبدًا. المدير عنده
+// نفس صلاحيات المالك بالظبط، بس المالك يقدر يحذفه في أي وقت.
+
+// handleManagerCreate adds a manager. The owner only.
+func (a *app) handleManagerCreate(w http.ResponseWriter, r *http.Request) {
+	me, ok := a.currentManager(r)
+	if !ok {
+		fail(w, http.StatusUnauthorized, "يجب تسجيل الدخول بحساب المدير أولًا")
+		return
+	}
+	if me.Role != "owner" {
+		fail(w, http.StatusForbidden, "إضافة المديرين من صلاحيات المالك فقط")
+		return
+	}
+	var in struct {
+		Name     string `json:"name"`
+		Email    string `json:"email"`
+		Password string `json:"password"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	name := strings.Join(strings.Fields(in.Name), " ")
+	email := strings.ToLower(strings.TrimSpace(in.Email))
+	if utf8.RuneCountInString(name) < 2 {
+		fail(w, http.StatusBadRequest, "أدخل اسم المدير")
+		return
+	}
+	if !strings.Contains(email, "@") || len(email) < 5 {
+		fail(w, http.StatusBadRequest, "أدخل بريدًا إلكترونيًا صحيحًا")
+		return
+	}
+	if len(in.Password) < 6 {
+		fail(w, http.StatusBadRequest, "كلمة المرور ٦ أحرف أو أرقام على الأقل")
+		return
+	}
+	m := Manager{ID: newID(), Name: name, Email: email, PassHash: hashPassword(in.Password), Role: "manager", CreatedAt: time.Now()}
+	if err := a.store.CreateManager(m); err != nil {
+		if errors.Is(err, errConflict) {
+			fail(w, http.StatusConflict, "هذا البريد مستخدم بالفعل")
+			return
+		}
+		fail(w, http.StatusInternalServerError, "تعذّر إنشاء حساب المدير")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"id": m.ID, "name": m.Name, "email": m.Email, "role": m.Role})
+}
+
+// handleManagerDelete removes a manager and signs him out at once. The owner
+// can never be removed, and a manager can never remove anyone.
+func (a *app) handleManagerDelete(w http.ResponseWriter, r *http.Request) {
+	me, ok := a.currentManager(r)
+	if !ok {
+		fail(w, http.StatusUnauthorized, "يجب تسجيل الدخول بحساب المدير أولًا")
+		return
+	}
+	if me.Role != "owner" {
+		fail(w, http.StatusForbidden, "حذف المديرين من صلاحيات المالك فقط")
+		return
+	}
+	id := r.PathValue("id")
+	if id == "" {
+		fail(w, http.StatusBadRequest, "المدير غير محدد")
+		return
+	}
+	if id == me.ID {
+		fail(w, http.StatusForbidden, "لا يمكن حذف حساب المالك")
+		return
+	}
+	target, err := a.store.ManagerByID(id)
+	if err != nil {
+		fail(w, http.StatusNotFound, "المدير غير موجود")
+		return
+	}
+	if target.Role == "owner" {
+		fail(w, http.StatusForbidden, "لا يمكن حذف حساب المالك")
+		return
+	}
+	if err := a.store.DeleteManager(id); err != nil {
+		fail(w, http.StatusInternalServerError, "تعذّر حذف المدير")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
 func (a *app) handleManagerUpdate(w http.ResponseWriter, r *http.Request) {
 	me, ok := a.requireManager(w, r)
 	if !ok {

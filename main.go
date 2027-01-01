@@ -168,6 +168,8 @@ func main() {
 	mux.HandleFunc("POST /api/login", a.handleLogin)
 	mux.HandleFunc("POST /api/logout", a.handleLogout)
 	mux.HandleFunc("PUT /api/manager", a.handleManagerUpdate)
+	mux.HandleFunc("POST /api/managers", a.handleManagerCreate)
+	mux.HandleFunc("DELETE /api/managers/{id}", a.handleManagerDelete)
 	mux.HandleFunc("POST /api/emp/login", a.handleEmpLogin)
 	mux.HandleFunc("POST /api/emp/logout", a.handleEmpLogout)
 	mux.HandleFunc("POST /api/check/{kind}", a.handleCheck)

@@ -22,6 +22,10 @@ CREATE TABLE IF NOT EXISTS madar.managers (
   pass_hash  TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE madar.managers ADD COLUMN IF NOT EXISTS role TEXT NOT NULL DEFAULT 'manager';
+UPDATE madar.managers SET role = 'owner'
+ WHERE id = (SELECT id FROM madar.managers ORDER BY created_at, id LIMIT 1)
+   AND NOT EXISTS (SELECT 1 FROM madar.managers WHERE role = 'owner');
 CREATE TABLE IF NOT EXISTS madar.sessions (
   token_hash TEXT PRIMARY KEY,
   manager_id TEXT NOT NULL REFERENCES madar.managers(id) ON DELETE CASCADE,
@@ -107,7 +111,7 @@ func (s *pgStore) Close() error { return s.db.Close() }
 
 func scanManager(sc interface{ Scan(...any) error }) (Manager, error) {
 	var m Manager
-	err := sc.Scan(&m.ID, &m.Name, &m.Email, &m.PassHash, &m.CreatedAt)
+	err := sc.Scan(&m.ID, &m.Name, &m.Email, &m.PassHash, &m.Role, &m.CreatedAt)
 	return m, err
 }
 
@@ -118,13 +122,17 @@ func (s *pgStore) ManagerCount() (int, error) {
 }
 
 func (s *pgStore) CreateManager(m Manager) error {
-	_, err := s.db.Exec(`INSERT INTO madar.managers (id, name, email, pass_hash, created_at) VALUES ($1,$2,$3,$4,$5)`,
-		m.ID, m.Name, m.Email, m.PassHash, m.CreatedAt)
+	role := m.Role
+	if role == "" {
+		role = "manager"
+	}
+	_, err := s.db.Exec(`INSERT INTO madar.managers (id, name, email, pass_hash, role, created_at) VALUES ($1,$2,$3,$4,$5,$6)`,
+		m.ID, m.Name, m.Email, m.PassHash, role, m.CreatedAt)
 	return err
 }
 
 func (s *pgStore) ManagerByEmail(email string) (Manager, error) {
-	m, err := scanManager(s.db.QueryRow(`SELECT id, name, email, pass_hash, created_at FROM madar.managers WHERE lower(email) = lower($1)`, email))
+	m, err := scanManager(s.db.QueryRow(`SELECT id, name, email, pass_hash, role, created_at FROM madar.managers WHERE lower(email) = lower($1)`, email))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Manager{}, errNotFound
 	}
@@ -132,7 +140,7 @@ func (s *pgStore) ManagerByEmail(email string) (Manager, error) {
 }
 
 func (s *pgStore) ManagerByID(id string) (Manager, error) {
-	m, err := scanManager(s.db.QueryRow(`SELECT id, name, email, pass_hash, created_at FROM madar.managers WHERE id = $1`, id))
+	m, err := scanManager(s.db.QueryRow(`SELECT id, name, email, pass_hash, role, created_at FROM madar.managers WHERE id = $1`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Manager{}, errNotFound
 	}
@@ -149,6 +157,37 @@ func (s *pgStore) UpdateManager(id, name, email, passHash string) error {
 	return err
 }
 
+func (s *pgStore) ListManagers() ([]Manager, error) {
+	rows, err := s.db.Query(`SELECT id, name, email, pass_hash, role, created_at FROM madar.managers ORDER BY created_at, id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Manager{}
+	for rows.Next() {
+		m, err := scanManager(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, m)
+	}
+	return out, rows.Err()
+}
+
+// DeleteManager removes a manager for good. The owner is never removed here, and
+// the sessions row goes with him (ON DELETE CASCADE), so his phone is signed out
+// on its very next request.
+func (s *pgStore) DeleteManager(id string) error {
+	res, err := s.db.Exec(`DELETE FROM madar.managers WHERE id = $1 AND role <> 'owner'`, id)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return errNotFound
+	}
+	return nil
+}
+
 func (s *pgStore) CreateSession(x Session) error {
 	_, err := s.db.Exec(`INSERT INTO madar.sessions (token_hash, manager_id, expires_at) VALUES ($1,$2,$3)`,
 		x.TokenHash, x.ManagerID, x.ExpiresAt)
@@ -157,7 +196,7 @@ func (s *pgStore) CreateSession(x Session) error {
 
 func (s *pgStore) SessionManager(tokenHash string, now time.Time) (Manager, error) {
 	m, err := scanManager(s.db.QueryRow(`
-		SELECT m.id, m.name, m.email, m.pass_hash, m.created_at
+		SELECT m.id, m.name, m.email, m.pass_hash, m.role, m.created_at
 		FROM madar.sessions s JOIN madar.managers m ON m.id = s.manager_id
 		WHERE s.token_hash = $1 AND s.expires_at > $2`, tokenHash, now))
 	if errors.Is(err, sql.ErrNoRows) {
