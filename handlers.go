@@ -450,6 +450,45 @@ func (a *app) handleManagerCreate(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"id": m.ID, "name": m.Name, "email": m.Email, "role": m.Role})
 }
 
+// handleManagerPassword lets the owner set a new password for a manager. The
+// owner's own password is changed from the account tab, with the current one.
+func (a *app) handleManagerPassword(w http.ResponseWriter, r *http.Request) {
+	me, ok := a.currentManager(r)
+	if !ok {
+		fail(w, http.StatusUnauthorized, "يجب تسجيل الدخول بحساب المدير أولًا")
+		return
+	}
+	if me.Role != "owner" {
+		fail(w, http.StatusForbidden, "تغيير كلمات مرور المديرين من صلاحيات المالك فقط")
+		return
+	}
+	id := r.PathValue("id")
+	target, err := a.store.ManagerByID(id)
+	if err != nil {
+		fail(w, http.StatusNotFound, "المدير غير موجود")
+		return
+	}
+	if target.Role == "owner" {
+		fail(w, http.StatusForbidden, "غيّر كلمة مرورك من قسم «الحساب»")
+		return
+	}
+	var in struct {
+		Password string `json:"password"`
+	}
+	if !decode(w, r, &in) {
+		return
+	}
+	if len(in.Password) < 6 {
+		fail(w, http.StatusBadRequest, "كلمة المرور ٦ أحرف أو أرقام على الأقل")
+		return
+	}
+	if err := a.store.UpdateManager(target.ID, target.Name, target.Email, hashPassword(in.Password)); err != nil {
+		fail(w, http.StatusInternalServerError, "تعذّر حفظ كلمة المرور")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
+}
+
 // handleManagerDelete removes a manager and signs him out at once. The owner
 // can never be removed, and a manager can never remove anyone.
 func (a *app) handleManagerDelete(w http.ResponseWriter, r *http.Request) {

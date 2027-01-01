@@ -564,7 +564,7 @@ function renderManagers() {
         <span class="mgr-mail" dir="ltr">${esc(m.email)}</span>
         <span class="mgr-role ${owner ? 'owner' : ''}">${owner ? 'المالك' : 'مدير'}</span>
       </div>
-      ${owner ? '' : `<button class="btn link danger mgr-del" data-mgr-del="${esc(m.id)}" type="button">حذف</button>`}
+      ${owner ? '' : `<span class="mgr-acts"><button class="btn link" data-mgr-pass="${esc(m.id)}" type="button">كلمة مرور</button><button class="btn link danger mgr-del" data-mgr-del="${esc(m.id)}" type="button">حذف</button></span>`}
     </div>`;
   }).join('');
 }
@@ -607,6 +607,39 @@ async function deleteManager(id, name) {
     toast('تم حذف المدير');
   } catch (e) {
     opError('تعذّر الحذف: ' + e.message);
+  }
+}
+
+let mgrPassTarget = null;
+
+function openMgrPass(id, name) {
+  mgrPassTarget = id;
+  $('mgrPassWho').textContent = `المدير: ${name}`;
+  $('mgrPassNew').value = '';
+  $('mgrPassError').hidden = true;
+  $('mgrPassOverlay').hidden = false;
+  setTimeout(() => $('mgrPassNew').focus(), 40);
+}
+function closeMgrPass() {
+  $('mgrPassOverlay').hidden = true;
+  mgrPassTarget = null;
+}
+async function saveMgrPass() {
+  const err = $('mgrPassError');
+  const pw = $('mgrPassNew').value || '';
+  err.hidden = true;
+  if (pw.length < 6) { err.textContent = 'كلمة المرور ٦ أحرف أو أرقام على الأقل'; err.hidden = false; return; }
+  const btn = $('mgrPassSave');
+  btn.disabled = true;
+  try {
+    await api('POST', `/api/managers/${encodeURIComponent(mgrPassTarget)}/password`, { password: pw });
+    closeMgrPass();
+    toast('تم حفظ كلمة المرور');
+  } catch (e) {
+    err.textContent = e.message;
+    err.hidden = false;
+  } finally {
+    btn.disabled = false;
   }
 }
 
@@ -835,6 +868,15 @@ document.addEventListener('DOMContentLoaded', () => {
     else { try { localStorage.setItem('madar_office_3d', '1'); } catch (e) {} o3forced2d = false; office3dOpen(); }
   });
   if ($('btnAddManager')) $('btnAddManager').addEventListener('click', addManager);
+  if ($('mgrPassSave')) $('mgrPassSave').addEventListener('click', saveMgrPass);
+  if ($('mgrPassClose')) $('mgrPassClose').addEventListener('click', closeMgrPass);
+  if ($('mgrPassCancel')) $('mgrPassCancel').addEventListener('click', closeMgrPass);
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-mgr-pass]');
+    if (!b) return;
+    const m = ((S && S.managers) || []).find((x) => x.id === b.dataset.mgrPass);
+    openMgrPass(b.dataset.mgrPass, m ? m.name : '');
+  });
   document.addEventListener('click', (e) => {
     const d = e.target.closest && e.target.closest('[data-mgr-del]');
     if (!d) return;

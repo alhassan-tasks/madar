@@ -491,6 +491,24 @@
   </div>
 </div>
 
+<div class="overlay" id="mgrPassOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mgrPassTitle">
+    <div class="modal-head">
+      <h2 id="mgrPassTitle">كلمة مرور جديدة للمدير</h2>
+      <button class="x" id="mgrPassClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <p class="hint" id="mgrPassWho"></p>
+    <div class="field">
+      <label for="mgrPassNew">كلمة المرور الجديدة</label>
+      <input id="mgrPassNew" type="password" dir="ltr" autocomplete="new-password" placeholder="٦ أحرف أو أرقام على الأقل">
+    </div>
+    <p class="form-error" id="mgrPassError" hidden></p>
+    <div class="modal-actions">
+      <button class="btn ghost" id="mgrPassCancel" type="button">إلغاء</button>
+      <button class="btn primary" id="mgrPassSave" type="button">حفظ</button>
+    </div>
+  </div>
+</div>
 <div class="overlay" id="codeOverlay" hidden>
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
     <div class="modal-head">
