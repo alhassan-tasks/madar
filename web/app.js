@@ -1183,10 +1183,8 @@ function office3dBuild(T) {
   const root = new T.Group();
   scene.add(root);
 
-  const faceOpen = office3dFace(T, false);
-  const faceClosed = office3dFace(T, true);
   O3 = { T: T, renderer: renderer, scene: scene, cam: cam, root: root, mobile: mobile, warm: warm,
-         face: { open: faceOpen, closed: faceClosed },
+         face: {},
          items: [], staffKey: '', raf: 0, t0: performance.now(), frame: 0 };
   window.__madarO3 = function () { return O3; };
   office3dLayout();
@@ -1240,70 +1238,93 @@ const O3_STYLES = [
   { style: 'long', hair: 0x6b3a1f }
 ];
 
-/* وش كرتوني مرسوم على canvas وملزوق على الرأس */
-function office3dFace(T, closed) {
+/* وش كرتوني مرسوم على canvas وملزوق على الرأس (مع خط الشعر) */
+function office3dFace(T, closed, hairHex) {
   const W = 512, H = 256;
   const cv = document.createElement('canvas');
   cv.width = W; cv.height = H;
   const c = cv.getContext('2d');
   c.fillStyle = '#f3cda9';
   c.fillRect(0, 0, W, H);
-  const cx = W * 0.25, eyeY = H * 0.425, dx = 31;
+  const cx = W * 0.25, eyeY = H * 0.425, dx = 30;
+  /* خدود */
   [-1, 1].forEach((s) => {
-    const g = c.createRadialGradient(cx + s * 52, H * 0.535, 1, cx + s * 52, H * 0.535, 28);
-    g.addColorStop(0, 'rgba(228,118,118,0.32)');
-    g.addColorStop(1, 'rgba(228,118,118,0)');
+    const g = c.createRadialGradient(cx + s * 48, H * 0.515, 1, cx + s * 48, H * 0.515, 26);
+    g.addColorStop(0, 'rgba(226,124,124,0.26)');
+    g.addColorStop(1, 'rgba(226,124,124,0)');
     c.fillStyle = g;
-    c.beginPath(); c.arc(cx + s * 52, H * 0.535, 28, 0, 7); c.fill();
+    c.beginPath(); c.arc(cx + s * 48, H * 0.515, 26, 0, 7); c.fill();
   });
-  c.strokeStyle = '#4b2c1c'; c.lineWidth = 5; c.lineCap = 'round';
+  /* حواجب */
+  c.strokeStyle = '#4a2b1b'; c.lineWidth = 4.4; c.lineCap = 'round';
   [-1, 1].forEach((s) => {
     c.beginPath();
-    c.moveTo(cx + s * dx - s * 19, eyeY - 19);
-    c.quadraticCurveTo(cx + s * dx, eyeY - 28, cx + s * dx + s * 19, eyeY - 15);
+    c.moveTo(cx + s * dx - s * 17, eyeY - 20);
+    c.quadraticCurveTo(cx + s * dx, eyeY - 27, cx + s * dx + s * 17, eyeY - 17);
     c.stroke();
   });
+  /* عيون */
   [-1, 1].forEach((s) => {
     const ex = cx + s * dx, ey = eyeY;
     if (closed) {
-      c.strokeStyle = '#2a1710'; c.lineWidth = 4.5; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(ex - 16, ey + 1); c.quadraticCurveTo(ex, ey + 9, ex + 16, ey + 1); c.stroke();
+      c.strokeStyle = '#2a1710'; c.lineWidth = 4.2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(ex - 15, ey + 1); c.quadraticCurveTo(ex, ey + 8, ex + 15, ey + 1); c.stroke();
       return;
     }
     c.fillStyle = '#ffffff';
-    c.beginPath(); c.ellipse(ex, ey, 17.5, 13, 0, 0, 7); c.fill();
-    c.strokeStyle = 'rgba(120,80,50,0.30)'; c.lineWidth = 1.6;
-    c.beginPath(); c.ellipse(ex, ey, 17.5, 13, 0, 0, 7); c.stroke();
-    c.fillStyle = '#5a3a20';
-    c.beginPath(); c.arc(ex + s * 1.5, ey + 1, 9.6, 0, 7); c.fill();
-    c.fillStyle = '#20140a';
-    c.beginPath(); c.arc(ex + s * 1.5, ey + 1.5, 5.4, 0, 7); c.fill();
+    c.beginPath(); c.ellipse(ex, ey, 16.5, 12.5, 0, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(120,80,50,0.28)'; c.lineWidth = 1.5;
+    c.beginPath(); c.ellipse(ex, ey, 16.5, 12.5, 0, 0, 7); c.stroke();
+    c.fillStyle = '#6b4526';
+    c.beginPath(); c.arc(ex + s * 1.5, ey + 1, 9.2, 0, 7); c.fill();
+    c.fillStyle = '#1e1309';
+    c.beginPath(); c.arc(ex + s * 1.5, ey + 1.5, 5, 0, 7); c.fill();
     c.fillStyle = 'rgba(255,255,255,0.95)';
-    c.beginPath(); c.arc(ex - 3, ey - 4, 3.6, 0, 7); c.fill();
-    c.fillStyle = 'rgba(255,255,255,0.6)';
-    c.beginPath(); c.arc(ex + 5, ey + 5, 1.9, 0, 7); c.fill();
-    c.strokeStyle = '#2a1710'; c.lineWidth = 4.5; c.lineCap = 'round';
-    c.beginPath(); c.arc(ex, ey + 1, 16.5, Math.PI * 1.10, Math.PI * 1.90); c.stroke();
+    c.beginPath(); c.arc(ex - 3.5, ey - 4.5, 3.6, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.55)';
+    c.beginPath(); c.arc(ex + 5, ey + 5, 1.8, 0, 7); c.fill();
+    c.strokeStyle = '#2a1710'; c.lineWidth = 4.2; c.lineCap = 'round';
+    c.beginPath(); c.arc(ex, ey + 1, 15.5, Math.PI * 1.10, Math.PI * 1.90); c.stroke();
   });
-  c.fillStyle = 'rgba(196,138,94,0.42)';
-  c.beginPath(); c.ellipse(cx, H * 0.505, 6, 4.4, 0, 0, 7); c.fill();
-  c.fillStyle = 'rgba(150,96,60,0.32)';
-  c.beginPath(); c.arc(cx - 6.5, H * 0.517, 2.2, 0, 7); c.fill();
-  c.beginPath(); c.arc(cx + 6.5, H * 0.517, 2.2, 0, 7); c.fill();
-  c.strokeStyle = '#b8545f'; c.lineWidth = 4.2; c.lineCap = 'round';
+  /* أنف */
+  c.fillStyle = 'rgba(198,140,96,0.34)';
+  c.beginPath(); c.ellipse(cx, H * 0.497, 5, 3.6, 0, 0, 7); c.fill();
+  c.fillStyle = 'rgba(150,96,60,0.28)';
+  c.beginPath(); c.arc(cx - 5.5, H * 0.507, 1.9, 0, 7); c.fill();
+  c.beginPath(); c.arc(cx + 5.5, H * 0.507, 1.9, 0, 7); c.fill();
+  /* ابتسامة */
+  c.strokeStyle = '#b8545f'; c.lineWidth = 3.8; c.lineCap = 'round';
   c.beginPath();
-  c.moveTo(cx - 16, H * 0.565);
-  c.quadraticCurveTo(cx, H * 0.602, cx + 16, H * 0.565);
+  c.moveTo(cx - 13, H * 0.552);
+  c.quadraticCurveTo(cx, H * 0.585, cx + 13, H * 0.552);
   c.stroke();
-  c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 2.2;
+  c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 2;
   c.beginPath();
-  c.moveTo(cx - 9, H * 0.583);
-  c.quadraticCurveTo(cx, H * 0.597, cx + 9, H * 0.583);
+  c.moveTo(cx - 7, H * 0.569);
+  c.quadraticCurveTo(cx, H * 0.581, cx + 7, H * 0.569);
   c.stroke();
+  /* خط الشعر: قوس ناعم أعلى الوش */
+  const hex = '#' + ('000000' + (hairHex >>> 0).toString(16)).slice(-6);
+  c.fillStyle = hex;
+  c.beginPath();
+  c.moveTo(0, 0); c.lineTo(W, 0);
+  for (let x = W; x >= 0; x -= 4) {
+    const u = x / W;
+    const y = H * (0.285 + 0.055 * (1 - Math.cos(2 * Math.PI * (u - 0.25))) / 2 + 0.012 * Math.sin(u * 40));
+    c.lineTo(x, y);
+  }
+  c.closePath(); c.fill();
   const tex = new T.CanvasTexture(cv);
   if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
   tex.anisotropy = 2;
   return tex;
+}
+
+/* كاش لملامح الوش: واحدة لكل لون شعر/طرحة */
+function office3dFaceFor(T, hairHex, closed) {
+  const key = hairHex + (closed ? 'c' : 'o');
+  if (!O3.face[key]) O3.face[key] = office3dFace(T, closed, hairHex);
+  return O3.face[key];
 }
 
 /* لافتة الاسم فوق المكتب (بتلفّ مع الكاميرا) */
@@ -1363,7 +1384,9 @@ function office3dPerson(T, color, idx, name) {
   /* رقبة + رأس بوش مرسوم */
   const neck = new T.Mesh(new T.CylinderGeometry(0.046, 0.052, 0.1, 10), skinMat);
   neck.position.y = 1.1; g.add(neck);
-  const headMat = new T.MeshStandardMaterial({ map: O3.face.open, roughness: 0.8, metalness: 0 });
+  const faceOpen = office3dFaceFor(T, st.hair, false);
+  const faceClosed = office3dFaceFor(T, st.hair, true);
+  const headMat = new T.MeshStandardMaterial({ map: faceOpen, roughness: 0.8, metalness: 0 });
   const head = new T.Mesh(new T.SphereGeometry(0.166, 26, 20), headMat);
   head.scale.set(1, 1.05, 1);
   head.position.y = 1.235; head.rotation.x = -0.16; head.castShadow = true; g.add(head);
@@ -1389,8 +1412,7 @@ function office3dPerson(T, color, idx, name) {
   });
 
   /* شعر أو طرحة */
-  const capGeo = new T.SphereGeometry(0.192, 24, 16, Math.PI / 2 + 0.78, Math.PI * 2 - 1.56, 0, Math.PI * 0.62);
-  const frontGeo = new T.SphereGeometry(0.192, 20, 12, Math.PI / 2 - 0.78, 1.56, 0, Math.PI * 0.36);
+  const capGeo = new T.SphereGeometry(0.192, 24, 16, Math.PI / 2 + 0.95, Math.PI * 2 - 1.90, 0, Math.PI * 0.52);
   if (st.style === 'scarf') {
     const sc = new T.Mesh(new T.SphereGeometry(0.202, 24, 16, Math.PI / 2 + 0.72, Math.PI * 2 - 1.44, 0, Math.PI * 0.80), hairMat);
     sc.position.y = 1.235; g.add(sc);
@@ -1400,9 +1422,7 @@ function office3dPerson(T, color, idx, name) {
     shoulder.position.y = 0.88; shoulder.scale.set(1, 0.72, 0.85); g.add(shoulder);
   } else {
     const cap = new T.Mesh(capGeo, hairMat);
-    cap.position.y = 1.24; g.add(cap);
-    const fringe = new T.Mesh(frontGeo, hairMat);
-    fringe.position.y = 1.24; g.add(fringe);
+    cap.position.y = 1.24; cap.rotation.x = -0.18; g.add(cap);
   }
   let pony = null;
   if (st.style === 'pony') {
@@ -1433,6 +1453,8 @@ function office3dPerson(T, color, idx, name) {
   g.userData.pony = pony;
   g.userData.head = head;
   g.userData.headMat = headMat;
+  g.userData.faceOpen = faceOpen;
+  g.userData.faceClosed = faceClosed;
   g.userData.chest = chest;
   g.userData.name = name || '';
   g.userData.eyesClosed = false;
@@ -1545,10 +1567,10 @@ function office3dLoop() {
       if (u.head) u.head.rotation.x = Math.sin(t * 4.2 + i) * 0.03;
     }
     if (u.eyesClosed) {
-      if (t >= u.blinkEnd) { u.eyesClosed = false; if (u.headMat) u.headMat.map = O3.face.open; }
+      if (t >= u.blinkEnd) { u.eyesClosed = false; if (u.headMat) u.headMat.map = u.faceOpen; }
     } else if (t >= u.nextBlink) {
       u.eyesClosed = true;
-      if (u.headMat) u.headMat.map = O3.face.closed;
+      if (u.headMat) u.headMat.map = u.faceClosed;
       u.blinkEnd = t + 0.12;
       u.nextBlink = t + 2.6 + Math.random() * 3.4;
     }
