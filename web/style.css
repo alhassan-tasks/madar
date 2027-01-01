@@ -548,3 +548,93 @@ body:has(#screen-checkin:not([hidden])){background:#2b1d16}
   #screen-checkin #empLoginCard .gate-ayah{margin-bottom:18px}
   .gate-brand{margin-bottom:20px}
 }
+
+/* ================= الشكل السينمائي: صفحة الدخول + لوحة المدير ================= */
+#screen-checkin{position:relative;isolation:isolate;background:transparent}
+#screen-checkin::before{content:'';position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(720px 340px at 50% -6%, rgba(246,196,83,.20), rgba(246,196,83,0) 62%),
+    radial-gradient(560px 380px at 88% 96%, rgba(246,196,83,.08), transparent 68%),
+    linear-gradient(180deg,#3d2a1f 0%,#33241b 46%,#241811 100%)}
+#screen-checkin::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 45%, rgba(0,0,0,0) 45%, rgba(0,0,0,.45) 100%)}
+#screen-checkin #empLoginCard{
+  background:linear-gradient(168deg,rgba(72,50,37,.62) 0%,rgba(38,26,19,.72) 100%);
+  backdrop-filter:blur(14px) saturate(1.1);-webkit-backdrop-filter:blur(14px) saturate(1.1);
+  border:1px solid rgba(246,196,83,.55);
+  box-shadow:0 34px 70px -30px rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,236,190,.06),
+    0 0 46px -18px rgba(246,196,83,.35);
+  animation:gateIn .85s cubic-bezier(.2,.85,.25,1) both}
+#screen-checkin #empLoginCard::after{background:linear-gradient(100deg,transparent 0%,rgba(255,240,196,.14) 48%,transparent 100%);
+  animation:gateShimmer 11s ease-in-out 2.5s infinite}
+#screen-checkin .gate-card .gate-ayah{
+  background:linear-gradient(180deg,#fff4d0 0%,#f6c453 55%,#cf9a24 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;
+  filter:drop-shadow(0 3px 16px rgba(246,196,83,.45))}
+#empLoginCard .field:nth-of-type(1) .f-ico{color:#37d6c0;filter:drop-shadow(0 0 8px rgba(55,214,192,.45))}
+#empLoginCard .field:nth-of-type(2) .f-ico{color:#f6c453;filter:drop-shadow(0 0 8px rgba(246,196,83,.45))}
+#screen-checkin .field-box{border-color:rgba(246,196,83,.32);background:rgba(20,13,9,.55)}
+#screen-checkin .gate-btn{box-shadow:0 20px 36px -16px rgba(246,196,83,.75),inset 0 1px 0 rgba(255,255,255,.6),
+  0 0 30px -10px rgba(246,196,83,.55)}
+@keyframes gateRise{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+#screen-checkin .gate-card > *{animation:gateRise .7s cubic-bezier(.2,.85,.25,1) both}
+#screen-checkin .gate-card > *:nth-child(2){animation-delay:.06s}
+#screen-checkin .gate-card > *:nth-child(3){animation-delay:.12s}
+#screen-checkin .gate-card > *:nth-child(4){animation-delay:.18s}
+#screen-checkin .gate-card > *:nth-child(5){animation-delay:.24s}
+
+#screen-admin{position:relative;isolation:isolate;max-width:none;width:100%;padding:16px 14px 26px}
+#screen-admin::before{content:'';position:fixed;inset:0;z-index:-2;pointer-events:none;
+  background:
+    radial-gradient(760px 340px at 50% -8%, rgba(246,196,83,.16), rgba(246,196,83,0) 62%),
+    radial-gradient(620px 420px at 92% 100%, rgba(120,140,255,.10), transparent 68%),
+    linear-gradient(180deg,#241a14 0%,#1d1610 50%,#14100c 100%)}
+#screen-admin::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(125% 95% at 50% 40%, rgba(0,0,0,0) 42%, rgba(0,0,0,.5) 100%)}
+#screen-admin > *{max-width:900px;margin-inline:auto}
+body:has(#screen-admin:not([hidden])) .bar{background:linear-gradient(180deg,#241811 0%,#1c130d 100%);
+  box-shadow:0 1px 0 rgba(246,196,83,.32),0 14px 30px -18px rgba(0,0,0,.9)}
+#screen-admin .card,#screen-admin .cnt{
+  background:linear-gradient(165deg,rgba(255,252,246,.96),rgba(247,241,232,.92));
+  border:1px solid rgba(246,196,83,.4);border-radius:18px;
+  box-shadow:0 22px 46px -26px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.6);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+#screen-admin .card-title{color:#4a3524}
+#screen-admin .seg-bar{background:rgba(20,14,10,.55);border:1px solid rgba(246,196,83,.28);border-radius:15px;padding:5px}
+#screen-admin .seg{color:#e2d3bd;border-radius:11px}
+#screen-admin .seg.is-on{color:#fff}
+#screen-admin .seg[data-rep="day"]{box-shadow:inset 0 0 0 1.5px rgba(99,102,241,.6)}
+#screen-admin .seg[data-rep="day"].is-on{background:linear-gradient(180deg,#6366f1,#4338ca);box-shadow:0 8px 20px -10px rgba(99,102,241,.9)}
+#screen-admin .seg[data-rep="month"]{box-shadow:inset 0 0 0 1.5px rgba(219,39,119,.6)}
+#screen-admin .seg[data-rep="month"].is-on{background:linear-gradient(180deg,#db2777,#9d174d);box-shadow:0 8px 20px -10px rgba(219,39,119,.9)}
+#screen-admin .subtab{display:inline-flex;align-items:center;gap:6px;background:rgba(255,252,246,.95);
+  border:1.5px solid rgba(246,196,83,.32);border-radius:13px;font-weight:800;color:#3f3020;
+  box-shadow:0 10px 22px -16px rgba(0,0,0,.9)}
+#screen-admin .subtab .cin-ico{width:16px;height:16px;fill:currentColor;flex:none}
+#screen-admin .subtab[data-view="office"]{color:#0f766e;border-color:rgba(13,148,136,.55);background:rgba(240,253,250,.96)}
+#screen-admin .subtab[data-view="cinema"]{color:#b8860b;border-color:rgba(246,196,83,.6);background:rgba(255,250,235,.96)}
+#screen-admin .subtab[data-view="report"]{color:#1e3a8a;border-color:rgba(30,58,138,.5);background:rgba(244,247,255,.96)}
+#screen-admin .subtab[data-view="payroll"]{color:#6d28d9;border-color:rgba(109,40,217,.5);background:rgba(249,245,255,.96)}
+#screen-admin .subtab[data-view="staff"]{color:#15803d;border-color:rgba(21,128,61,.5);background:rgba(243,255,248,.96)}
+#screen-admin .subtab[data-view="place"]{color:#c2410c;border-color:rgba(194,65,12,.5);background:rgba(255,247,240,.96)}
+#screen-admin .subtab[data-view="account"]{color:#0284c7;border-color:rgba(2,132,199,.5);background:rgba(240,250,255,.96)}
+#screen-admin .subtab[data-view="office"].is-on{background:linear-gradient(180deg,#14b8a6,#0f766e);color:#fff;border-color:#0f766e}
+#screen-admin .subtab[data-view="cinema"].is-on{background:linear-gradient(180deg,#f6c453,#c9920f);color:#241a02;border-color:#c9920f}
+#screen-admin .subtab[data-view="report"].is-on{background:linear-gradient(180deg,#3b5bdb,#1e3a8a);color:#fff;border-color:#1e3a8a}
+#screen-admin .subtab[data-view="payroll"].is-on{background:linear-gradient(180deg,#8b5cf6,#6d28d9);color:#fff;border-color:#6d28d9}
+#screen-admin .subtab[data-view="staff"].is-on{background:linear-gradient(180deg,#22c55e,#15803d);color:#fff;border-color:#15803d}
+#screen-admin .subtab[data-view="place"].is-on{background:linear-gradient(180deg,#f97316,#c2410c);color:#fff;border-color:#c2410c}
+#screen-admin .subtab[data-view="account"].is-on{background:linear-gradient(180deg,#0ea5e9,#0284c7);color:#fff;border-color:#0284c7}
+#screen-admin .btn.ghost{background:rgba(255,252,246,.96);border:1.5px solid rgba(246,196,83,.32);color:#3f3020}
+#screen-admin #btnToday{background:linear-gradient(180deg,#fbbf24,#d97706);border-color:#b45309;color:#2b1a02;
+  box-shadow:0 12px 24px -14px rgba(217,119,6,.95)}
+#screen-admin #btnDayPrint,#screen-admin #btnMonthPrint,#screen-admin #btnPayrollPrint{
+  background:linear-gradient(180deg,#f8fafc,#e2e8f0);border-color:#cbd5e1;color:#334155}
+#screen-admin #btnShareReport{background:linear-gradient(180deg,#f472b6,#db2777);border-color:#be185d;color:#fff;
+  box-shadow:0 12px 24px -14px rgba(219,39,119,.95)}
+#screen-admin .tbl,#screen-admin .table-wrap{max-width:100%;overflow-x:auto}
+@media (max-width:640px){
+  #screen-admin{padding:12px 10px 20px}
+  #screen-admin .subtabs{gap:6px}
+  #screen-admin .subtab{font-size:12.6px;padding:8px 10px}
+}
