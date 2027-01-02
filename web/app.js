@@ -855,8 +855,8 @@ function initInstall() {
 /* ------------------------------ wiring ------------------------------ */
 document.addEventListener('DOMContentLoaded', () => {
   cinemaInit();
-  $('btnIn').addEventListener('click', (e) => mark('in', e.currentTarget));
-  $('btnOut').addEventListener('click', (e) => mark('out', e.currentTarget));
+  $('btnIn').addEventListener('click', (e) => askPunch('in', e.currentTarget));
+  $('btnOut').addEventListener('click', (e) => askPunch('out', e.currentTarget));
 
   $('btnAdmin').addEventListener('click', () => {
     if (S && S.isManager) showScreen('admin');
@@ -2024,3 +2024,37 @@ document.addEventListener('keydown', function (e) {
     if (e.target.dataset.sid) openEmpDetail(e.target.dataset.sid);
   }
 });
+
+/* ===== تأكيد قبل ما الحضور/الانصراف يتسجل فعليًا ===== */
+let pcPending = null;
+function askPunch(kind, btn) {
+  if (!S || !S.isEmployee) return;
+  pcPending = { kind, btn };
+  const isIn = kind === 'in';
+  $('pcTitle').textContent = isIn ? 'تأكيد تسجيل الحضور؟' : 'تأكيد تسجيل الانصراف؟';
+  $('pcSub').textContent = isIn
+    ? 'هيتسجل حضورك بالوقت والمكان اللي انت فيه دلوقتي.'
+    : 'هيتسجل انصرافك بالوقت والمكان اللي انت فيه دلوقتي.';
+  const ico = $('pcIco');
+  ico.textContent = isIn ? '✓' : '↩';
+  ico.className = 'pc-ico ' + (isIn ? 'in' : 'out');
+  $('punchConfirm').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closePunchAsk() {
+  $('punchConfirm').hidden = true;
+  document.body.style.overflow = '';
+  pcPending = null;
+}
+(function bindPunchConfirm() {
+  const ov = $('punchConfirm');
+  if (!ov) return;
+  $('pcYes').addEventListener('click', async () => {
+    const p = pcPending;
+    closePunchAsk();
+    if (p && p.btn) await mark(p.kind, p.btn);
+  });
+  $('pcNo').addEventListener('click', closePunchAsk);
+  ov.addEventListener('click', (e) => { if (e.target === ov) closePunchAsk(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) closePunchAsk(); });
+})();

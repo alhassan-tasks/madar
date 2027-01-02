@@ -857,3 +857,22 @@ body:has(#empPunchCard:not([hidden])) #screen-checkin .foot-note{
   border:1px solid rgba(255,255,255,.35);box-shadow:0 10px 22px -14px rgba(0,0,0,.9);padding:9px 16px;border-radius:12px}
 .btn.attend::before{content:"✓";margin-inline-end:6px;font-weight:900}
 .btn.attend:active{transform:scale(.97)}
+
+/* ================= تأكيد الحضور/الانصراف ================= */
+.pc-ov{position:fixed;inset:0;z-index:13000;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(3,20,16,.78);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.pc-ov[hidden]{display:none !important}
+.pc-box{width:100%;max-width:420px;background:linear-gradient(170deg,#123f34 0%,#0a2b23 100%);
+  border:1px solid rgba(246,196,83,.5);border-radius:24px;padding:26px 20px calc(22px + env(safe-area-inset-bottom));
+  text-align:center;color:#eefaf5;box-shadow:0 40px 80px -40px #000;animation:pcIn .22s cubic-bezier(.2,.9,.25,1) both}
+@keyframes pcIn{from{transform:scale(.94);opacity:.5}to{transform:none;opacity:1}}
+.pc-ico{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;
+  font-size:30px;font-weight:900;color:#04241a;background:linear-gradient(180deg,#8df3c4,#12a86e)}
+.pc-ico.out{background:linear-gradient(180deg,#ffd08a,#f59e0b);color:#3a2100}
+.pc-box h2{margin:0 0 8px;font-size:22px;font-weight:900;color:#fff6d2}
+.pc-box p{margin:0 0 20px;font-size:14.5px;line-height:1.8;color:#cdf3e4}
+.pc-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pc-btn{min-height:60px;border-radius:16px;border:0;font-family:inherit;font-size:19px;font-weight:900;cursor:pointer}
+.pc-btn.yes{background:linear-gradient(180deg,#ffe08a,#f5b301);color:#1b1400;box-shadow:0 14px 28px -18px #000}
+.pc-btn.no{background:rgba(255,255,255,.08);color:#eefaf5;border:1px solid rgba(255,255,255,.22)}
+.pc-btn:active{transform:scale(.97)}

@@ -2,7 +2,7 @@
    القاعدة: لو فيه نت، هات آخر نسخة من السيرفر دايمًا (عشان أي تحديث يوصل
    فورًا). الكاش للطوارئ بس: يفتح الواجهة لو النت قطع. مفيش أي رد من /api
    بيتخزن أبدًا. */
-const CACHE = 'nile-v10';
+const CACHE = 'nile-v11';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'manifest.json',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'
