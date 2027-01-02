@@ -1199,7 +1199,7 @@ function officeUse2d(reason) {
     if (reason === 'off') { note.hidden = true; note.textContent = ''; }
     else { note.hidden = false; note.textContent = 'النسخة الخفيفة تعمل على هذا الجهاز'; }
   }
-  if (btn) btn.textContent = 'تشغيل النسخة 3D';
+  if (btn) btn.textContent = 'تشغيل العرض المجسَّم';
 }
 
 async function office3dOpen() {
@@ -1224,7 +1224,7 @@ async function office3dOpen() {
     office3dBuild(THREE);
     window.__madar3dMs = Math.round(performance.now() - t0);
     const note = document.getElementById('office3dNote');
-    if (note) { note.hidden = false; note.textContent = 'النسخة 3D جاهزة في ' + (window.__madar3dMs / 1000).toFixed(1) + ' ثانية'; }
+    if (note) { note.hidden = false; note.textContent = 'العرض المجسَّم جاهز في ' + (window.__madar3dMs / 1000).toFixed(1) + ' ثانية'; }
     const btn = document.getElementById('office3dToggle');
     if (btn) btn.textContent = 'النسخة الخفيفة 2D';
   } catch (e) { window.__madar3dErr = String(e && e.message || e); try { console.error('madar3d', e); } catch (x) {} officeUse2d('build'); }

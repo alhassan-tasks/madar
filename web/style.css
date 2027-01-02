@@ -414,6 +414,15 @@ button{font-family:inherit;cursor:pointer}
 .cin-total{font-size:12.5px;color:rgba(255,255,255,.72);margin-top:2px}
 .cin-total b{color:#f5b301}
 @media (max-width:420px){.cin-cards{grid-template-columns:repeat(2,1fr);gap:8px}.cin-card{padding:10px 6px}}
+/* دائرة الحرف: أخضر لو حاضر، أحمر لو غايب، ذهبي لو في إجازة */
+.cin-card.in .av{background:linear-gradient(180deg,#8df3c4,#12a86e);color:#04241a;
+  box-shadow:0 0 16px rgba(18,168,110,.55)}
+.cin-card.out .av{background:linear-gradient(180deg,#8df3c4,#0f8f5d);color:#04241a;
+  box-shadow:0 0 16px rgba(15,143,93,.5)}
+.cin-card.absent .av{background:linear-gradient(180deg,#ffb3a6,#e0442d);color:#2c0a04;
+  box-shadow:0 0 16px rgba(224,68,45,.5)}
+.cin-card.off .av{background:linear-gradient(180deg,#ffe9a8,#f5b301);color:#0a0f2a;
+  box-shadow:0 0 14px rgba(245,179,1,.35)}
 @media (prefers-reduced-motion:reduce){.cin-card{animation-duration:.01s;opacity:1;transform:none}}
 
 /* ================= luxury employee gate (صفحة دخول الموظف) ================= */
