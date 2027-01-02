@@ -167,6 +167,10 @@ type stateOut struct {
 	StaffCount int `json:"staffCount"`
 	// PresentCount is how many are checked in right now (in today, not out).
 	PresentCount int `json:"presentCount"`
+	// EmpName is the employee signed in on this phone. It stays separate from
+	// Me so a device that also carries a manager session still greets the
+	// employee by his own name.
+	EmpName string `json:"empName,omitempty"`
 }
 
 func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
@@ -233,8 +237,12 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 				out.Managers = rows
 			}
 		}
-	} else if isEmployee {
-		out.Me = map[string]any{"id": emp.ID, "name": emp.Name}
+	}
+	if isEmployee {
+		out.EmpName = emp.Name
+		if !signedIn {
+			out.Me = map[string]any{"id": emp.ID, "name": emp.Name}
+		}
 		records, err := a.store.RecordsDay(a.today())
 		if err != nil {
 			fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")

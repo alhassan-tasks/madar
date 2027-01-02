@@ -249,7 +249,7 @@ function renderEmployee() {
   $('empPunchCard').hidden = !signedIn;
   if (!signedIn) return;
 
-  $('empHello').textContent = `مرحبًا، ${(S.me && S.me.name) || ''}`;
+  $('empHello').textContent = `مرحبًا، ${S.empName || (S.me && S.me.name) || ''}`;
   const rec = S.myToday || null;
   const st = $('myState');
   if (rec && rec.in && rec.out) {
