@@ -227,7 +227,8 @@ function showScreen(which) {
 /* الموظف بيدخل باسم الدخول وكلمة المرور اللي المدير اداهم له، والجلسة بتفضل
    مفتوحة على موبايله. بعد كده شاشتين بس: حضور وانصراف. */
 function renderEmployee() {
-  const signedIn = !!(S && S.isEmployee);
+  // الموظف بيدخل بحسابه، والمدير بيسجّل حضوره من نفس الشاشة من غير ما يدخل تاني.
+  const signedIn = !!(S && (S.isEmployee || S.isManager));
   $('empLoginCard').hidden = signedIn;
   $('empPunchCard').hidden = !signedIn;
   if (!signedIn) return;

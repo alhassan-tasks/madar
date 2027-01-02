@@ -847,3 +847,9 @@ body:has(#empPunchCard:not([hidden])) #screen-checkin .foot-note{
 .dt-d{flex:1;font-weight:700;color:#dbe3ff}
 .dt-t{font-variant-numeric:tabular-nums;color:#a8b6d8}
 .dt-s{font-weight:800;font-size:11.5px;color:#cfd8f5;white-space:nowrap}
+
+/* زرار «الحضور» في لوحة المدير: واضح وذهبي عشان المدير يلاقيه على طول */
+.btn.attend{background:linear-gradient(180deg,#ffe08a 0%,#f5b301 100%);color:#1b1400;font-weight:900;
+  border:1px solid rgba(255,255,255,.35);box-shadow:0 10px 22px -14px rgba(0,0,0,.9);padding:9px 16px;border-radius:12px}
+.btn.attend::before{content:"✓";margin-inline-end:6px;font-weight:900}
+.btn.attend:active{transform:scale(.97)}

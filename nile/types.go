@@ -109,6 +109,7 @@ type Store interface {
 	CreateSession(s Session) error
 	SessionManager(tokenHash string, now time.Time) (Manager, error)
 	DeleteSession(tokenHash string) error
+	TouchSession(tokenHash string, exp time.Time) error
 	PruneSessions(now time.Time) error
 
 	ListStaff() ([]Staff, error)
@@ -123,6 +124,7 @@ type Store interface {
 	CreateEmpSession(x EmpSession) error
 	EmpSessionStaff(tokenHash string, now time.Time) (Staff, error)
 	DeleteEmpSession(tokenHash string) error
+	TouchEmpSession(tokenHash string, exp time.Time) error
 
 	RecordsDay(day string) ([]Record, error)
 	RecordsMonth(month string) ([]Record, error)

@@ -506,3 +506,16 @@ func nullF(use bool, f float64) any {
 	}
 	return f
 }
+
+// TouchSession يمدّد جلسة المدير لو لسه مستخدمها — الجلسة ما تقعش على حد
+// بيستخدم التطبيق كل يوم.
+func (s *pgStore) TouchSession(tokenHash string, exp time.Time) error {
+	_, err := s.db.Exec(`UPDATE madar.sessions SET expires_at = $2 WHERE token_hash = $1`, tokenHash, exp)
+	return err
+}
+
+// TouchEmpSession نفس الحكاية لجلسة الموظف.
+func (s *pgStore) TouchEmpSession(tokenHash string, exp time.Time) error {
+	_, err := s.db.Exec(`UPDATE madar.emp_sessions SET expires_at = $2 WHERE token_hash = $1`, tokenHash, exp)
+	return err
+}

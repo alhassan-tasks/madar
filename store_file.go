@@ -480,3 +480,27 @@ func equalFold(a, b string) bool {
 	}
 	return true
 }
+
+func (s *fileStore) TouchSession(tokenHash string, exp time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.d.Sessions {
+		if s.d.Sessions[i].TokenHash == tokenHash {
+			s.d.Sessions[i].ExpiresAt = exp
+			return s.save()
+		}
+	}
+	return errNotFound
+}
+
+func (s *fileStore) TouchEmpSession(tokenHash string, exp time.Time) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i := range s.d.EmpSessions {
+		if s.d.EmpSessions[i].TokenHash == tokenHash {
+			s.d.EmpSessions[i].ExpiresAt = exp
+			return s.save()
+		}
+	}
+	return errNotFound
+}
