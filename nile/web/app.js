@@ -633,7 +633,7 @@ async function fenceMapInit() {
     const lon = isFinite(parseFloat($('wLon').value)) ? parseFloat($('wLon').value) : (s.set ? s.lon : 32.3174);
     const rad = parseFloat($('wRadius').value) || 150;
     FENCE_MAP = L.map('fenceMap', { zoomControl: true, attributionControl: false }).setView([lat, lon], s.set ? 16 : 11);
-    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(FENCE_MAP);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19 }).addTo(FENCE_MAP);
     if (s.set) {
       FENCE_MARK = L.marker([lat, lon]).addTo(FENCE_MAP);
       FENCE_CIRCLE = L.circle([lat, lon], { radius: rad, color: '#0a3a2c', weight: 1, fillOpacity: .12 }).addTo(FENCE_MAP);

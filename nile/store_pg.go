@@ -87,6 +87,23 @@ ALTER TABLE madar.settings ADD COLUMN IF NOT EXISTS payroll_from TEXT NOT NULL D
 
 // openPG opens the database and makes sure its schema is there. The free
 // database sleeps, so the first try can fail while it wakes up.
+
+// conflictOf بيحوّل خطأ «قيمة مكررة» من Postgres لخطأ تعارض مفهوم، عشان
+// الشاشة تقول «البريد مستخدم» بدل «تعذّر الحفظ».
+func conflictOf(err error) error {
+	if err == nil {
+		return nil
+	}
+	var se interface{ SQLState() string }
+	if errors.As(err, &se) && se.SQLState() == "23505" {
+		return errConflict
+	}
+	if strings.Contains(err.Error(), "23505") || strings.Contains(err.Error(), "duplicate key") {
+		return errConflict
+	}
+	return err
+}
+
 func openPG(dsn string) (*pgStore, error) {
 	db, err := sql.Open("pgx", dsn)
 	if err != nil {
@@ -129,7 +146,7 @@ func (s *pgStore) CreateManager(m Manager) error {
 	}
 	_, err := s.db.Exec(`INSERT INTO madar.managers (id, name, email, pass_hash, role, created_at) VALUES ($1,$2,$3,$4,$5,$6)`,
 		m.ID, m.Name, m.Email, m.PassHash, role, m.CreatedAt)
-	return err
+	return conflictOf(err)
 }
 
 func (s *pgStore) ManagerByEmail(email string) (Manager, error) {
@@ -155,7 +172,7 @@ func (s *pgStore) UpdateManager(id, name, email, passHash string) error {
 	} else {
 		_, err = s.db.Exec(`UPDATE madar.managers SET name=$2, email=$3, pass_hash=$4 WHERE id=$1`, id, name, email, passHash)
 	}
-	return err
+	return conflictOf(err)
 }
 
 func (s *pgStore) ListManagers() ([]Manager, error) {
