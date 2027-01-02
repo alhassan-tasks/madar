@@ -112,14 +112,29 @@ function weekdayOf(day) {
 /* ------------------------------ api ------------------------------ */
 const API_TIMEOUT_MS = 95000;
 
+/* توكن الجلسة بيتحفظ كمان في المتصفح نفسه، وبيتبعت في هيدر مع كل طلب:
+   كده لو الwebview ضيّع الكوكي، الجلسة ما تقعش. */
+let EMP_TOKEN = '';
+try { EMP_TOKEN = localStorage.getItem('madar_emp_token') || ''; } catch (e) {}
+function saveEmpToken(t) {
+  EMP_TOKEN = t || '';
+  try {
+    if (EMP_TOKEN) localStorage.setItem('madar_emp_token', EMP_TOKEN);
+    else localStorage.removeItem('madar_emp_token');
+  } catch (e) {}
+}
+
 async function api(method, url, body) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), API_TIMEOUT_MS);
+  const headers = {};
+  if (body) headers['Content-Type'] = 'application/json';
+  if (EMP_TOKEN) headers['X-Madar-Emp'] = EMP_TOKEN;
   let res;
   try {
     res = await fetch(url, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers: Object.keys(headers).length ? headers : undefined,
       body: body ? JSON.stringify(body) : undefined,
       credentials: 'same-origin',
       cache: 'no-store',
@@ -326,6 +341,7 @@ async function empLogin() {
   btn.disabled = true;
   try {
     const res = await api('POST', '/api/emp/login', { username, password });
+    if (res && res.token) saveEmpToken(res.token);
     $('ePass').value = '';
     await load(true);
     if (res && res.manager) {
@@ -343,6 +359,7 @@ async function empLogin() {
 
 async function empLogout() {
   try { await api('POST', '/api/emp/logout'); } catch (e) {}
+  saveEmpToken('');
   await load(true).catch(() => {});
   toast('تم تسجيل الخروج من حسابك');
 }

@@ -117,11 +117,11 @@ func (a *app) setSession(w http.ResponseWriter, managerID string) error {
 }
 
 func (a *app) currentManager(r *http.Request) (Manager, bool) {
-	c, err := r.Cookie(sessionCookie)
-	if err != nil || c.Value == "" {
+	tok := sessionFromRequest(r, sessionCookie, mgrTokenHeader)
+	if tok == "" {
 		return Manager{}, false
 	}
-	m, err := a.store.SessionManager(tokenHash(c.Value), time.Now())
+	m, err := a.store.SessionManager(tokenHash(tok), time.Now())
 	if err != nil {
 		return Manager{}, false
 	}
@@ -602,10 +602,16 @@ func (a *app) handleManagerUpdate(w http.ResponseWriter, r *http.Request) {
 
 const empCookie = "madar_emp"
 
-func (a *app) setEmpSession(w http.ResponseWriter, staffID string) error {
+// هيدرز التطبيق: نفس توكن الكوكي، بيتقرا لو الكوكي مش موجود.
+const (
+	empTokenHeader = "X-Madar-Emp"
+	mgrTokenHeader = "X-Madar-Mgr"
+)
+
+func (a *app) setEmpSession(w http.ResponseWriter, staffID string) (string, error) {
 	tok := newToken()
 	if err := a.store.CreateEmpSession(EmpSession{TokenHash: tokenHash(tok), StaffID: staffID, ExpiresAt: time.Now().Add(sessionTTL)}); err != nil {
-		return err
+		return "", err
 	}
 	http.SetCookie(w, &http.Cookie{
 		Name:     empCookie,
@@ -616,17 +622,17 @@ func (a *app) setEmpSession(w http.ResponseWriter, staffID string) error {
 		Secure:   a.secure,
 		MaxAge:   int(sessionTTL.Seconds()),
 	})
-	return nil
+	return tok, nil
 }
 
 // currentEmployee is the employee signed in on this phone, if any. The row is
 // read on every request, so stopping an employee cuts him off at once.
 func (a *app) currentEmployee(r *http.Request) (Staff, bool) {
-	c, err := r.Cookie(empCookie)
-	if err != nil || c.Value == "" {
+	tok := sessionFromRequest(r, empCookie, empTokenHeader)
+	if tok == "" {
 		return Staff{}, false
 	}
-	st, err := a.store.EmpSessionStaff(tokenHash(c.Value), time.Now())
+	st, err := a.store.EmpSessionStaff(tokenHash(tok), time.Now())
 	if err != nil {
 		return Staff{}, false
 	}
@@ -676,16 +682,17 @@ func (a *app) handleEmpLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.loginRL.clear(key)
-	if err := a.setEmpSession(w, st.ID); err != nil {
+	token, err := a.setEmpSession(w, st.ID)
+	if err != nil {
 		fail(w, http.StatusInternalServerError, "تعذّر بدء الجلسة")
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"id": st.ID, "name": st.Name})
+	writeJSON(w, http.StatusOK, map[string]any{"id": st.ID, "name": st.Name, "token": token})
 }
 
 func (a *app) handleEmpLogout(w http.ResponseWriter, r *http.Request) {
-	if c, err := r.Cookie(empCookie); err == nil && c.Value != "" {
-		_ = a.store.DeleteEmpSession(tokenHash(c.Value))
+	if tok := sessionFromRequest(r, empCookie, empTokenHeader); tok != "" {
+		_ = a.store.DeleteEmpSession(tokenHash(tok))
 	}
 	http.SetCookie(w, &http.Cookie{Name: empCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
 	writeJSON(w, http.StatusOK, map[string]bool{"ok": true})

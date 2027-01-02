@@ -13,6 +13,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"net/http"
 )
 
 var (
@@ -175,4 +176,16 @@ func (r *rateLimiter) sweep() {
 			r.hits[k] = keep
 		}
 	}
+}
+
+// sessionFromRequest بياخد توكن الجلسة من الكوكي، ولو الكوكي مش موجود (زي
+// webview على موبايل بيضيّع الكوكيز) بياخده من هيدر التطبيق. الاتنين نفس التوكن.
+func sessionFromRequest(r *http.Request, cookieName, headerName string) string {
+	if c, err := r.Cookie(cookieName); err == nil && c.Value != "" {
+		return c.Value
+	}
+	if h := strings.TrimSpace(r.Header.Get(headerName)); h != "" {
+		return h
+	}
+	return ""
 }
