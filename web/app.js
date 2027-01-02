@@ -1964,7 +1964,7 @@ function openEmpDetail(id) {
   const row = (label, val) => '<div class="dt-row"><span class="dt-l">' + label + '</span><span class="dt-v">' + val + '</span></div>';
   const dash = '<span class="muted-cell">—</span>';
   const loc = mark
-    ? '<span class="dt-loc">' + mark.lat.toFixed(5) + ', ' + mark.lon.toFixed(5) +
+    ? '<span class="dt-loc"><bdi class="dt-coord">' + mark.lat.toFixed(5) + ', ' + mark.lon.toFixed(5) + '</bdi>' +
       '<br>' + (rec.outside ? '<span class="tag out">خارج النطاق</span>' : '<span class="tag inside">داخل النطاق</span>') +
       (dist ? ' · يبعد ' + dist : '') +
       ' <a class="map" href="https://www.google.com/maps?q=' + mark.lat + ',' + mark.lon + '" target="_blank" rel="noopener">افتح الخريطة</a></span>'

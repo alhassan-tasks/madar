@@ -809,12 +809,12 @@ body:has(#empPunchCard:not([hidden])) #screen-checkin .foot-note{
 #empDetailOv[hidden]{display:none !important}
 .dt-sheet{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
   background:linear-gradient(180deg,#101a3f 0%,#0a1029 100%);border:1px solid rgba(245,179,1,.35);
-  border-radius:22px 22px 0 0;padding:18px 16px calc(26px + env(safe-area-inset-bottom));
+  border-radius:22px 22px 0 0;padding:46px 16px calc(26px + env(safe-area-inset-bottom));
   color:#eef1ff;position:relative;animation:dtUp .28s cubic-bezier(.2,.9,.25,1) both}
 @keyframes dtUp{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
 .dt-x{position:absolute;top:10px;inset-inline-start:12px;width:34px;height:34px;border-radius:12px;
   border:1px solid rgba(245,179,1,.4);background:rgba(10,15,42,.6);color:#f5b301;font-size:15px;font-weight:800;line-height:1}
-.dt-head{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+.dt-head{display:flex;align-items:center;gap:12px;margin:0 0 14px}
 .dt-ava{width:52px;height:52px;flex:0 0 52px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:900;
   color:#04241a;background:linear-gradient(180deg,#8df3c4,#12a86e)}
 .dt-name{display:block;font-size:19px;font-weight:900}
@@ -831,7 +831,9 @@ body:has(#empPunchCard:not([hidden])) #screen-checkin .foot-note{
 .dt-l{color:#a8b6d8;font-weight:700;min-width:92px}
 .dt-v{flex:1;text-align:start;min-width:0}
 .dt-time{font-size:17px;font-weight:900;color:#fff;letter-spacing:.5px;font-variant-numeric:tabular-nums}
-.dt-loc{font-size:13px;line-height:1.95;color:#dfe6ff;font-variant-numeric:tabular-nums}
+.dt-loc{font-size:13px;line-height:1.95;color:#dfe6ff}
+.dt-coord{display:inline-block;direction:ltr;font-variant-numeric:tabular-nums;letter-spacing:.3px;color:#fff}
+.dt-loc .map{color:#f5b301;font-weight:800;text-decoration:none;border-bottom:1px solid rgba(245,179,1,.5)}
 .dt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .dt-stats b{display:block;font-size:19px;font-weight:900;color:#fff}
 .dt-stats span{font-size:11.5px;color:#9fb0d8;font-weight:700}
