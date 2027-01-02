@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B3D33">
+<meta name="description" content="النيل — تسجيل حضور وانصراف الموظفين بالساعة والمكان، وتقارير يومية وشهرية للمدير.">
+<title>النيل — الحضور والانصراف</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@700;900&display=swap" rel="stylesheet">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231f2a6b'/%3E%3Cellipse cx='16' cy='16' rx='10' ry='4.6' fill='none' stroke='%23f5b301' stroke-width='2' transform='rotate(-28 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3.1' fill='%23f5b301'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="النيل">
+<meta name="application-name" content="النيل">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-startup-image" href="/splash-1170x2532.png" media="(device-width:390px) and (device-height:844px) and (-webkit-device-pixel-ratio:3)">
+<link rel="apple-touch-startup-image" href="/splash-1179x2556.png" media="(device-width:393px) and (device-height:852px) and (-webkit-device-pixel-ratio:3)">
+<link rel="apple-touch-startup-image" href="/splash-1284x2778.png" media="(device-width:428px) and (device-height:926px) and (-webkit-device-pixel-ratio:3)">
+<link rel="apple-touch-startup-image" href="/splash-1290x2796.png" media="(device-width:430px) and (device-height:932px) and (-webkit-device-pixel-ratio:3)">
+<link rel="apple-touch-startup-image" href="/splash-1125x2436.png" media="(device-width:375px) and (device-height:812px) and (-webkit-device-pixel-ratio:3)">
+<link rel="stylesheet" href="/style.css">
+<style>
+/* شاشة الافتتاح: تظهر مع أول رسم للصفحة، قبل أي سكربت، وتنسحب لوحدها. */
+#boot{animation:bootAway .5s ease 4s forwards}
+@keyframes bootAway{to{opacity:0;visibility:hidden;pointer-events:none}}
+#splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;text-align:center;
+  background:linear-gradient(170deg,#1f2a6b 0%,#161f52 62%,#0f1638 100%);
+  animation:splashAway .6s ease 1.9s forwards}
+#splash .splash-in{display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 28px}
+#splash .splash-mark{width:64px;height:64px;border-radius:18px;display:grid;place-items:center;
+  background:rgba(255,255,255,.08);border:1px solid rgba(245,179,1,.45)}
+#splash .splash-mark svg{width:34px;height:34px}
+#splash .splash-hint{margin-top:6px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.62)}
+#splash h1{margin:0;font-size:30px;line-height:1.35;font-weight:800;color:#fff;letter-spacing:.2px}
+#splash .rule{width:64px;height:3px;border-radius:3px;background:#f5b301}
+#splash p{margin:0;font-size:17px;font-weight:700;color:#f5b301;letter-spacing:.4px}
+@keyframes splashAway{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{animation-duration:.01s}}
+@media print{#splash{display:none}}
+</style>
+</head>
+<body>
+<!-- ============ the opening screen ============ -->
+<section id="cinema" aria-label="النيل">
+  <div class="cin-bg"></div>
+  <div class="cin-stars" aria-hidden="true"></div>
+  <div class="cin-inner">
+    <div class="cin-ring" aria-hidden="true">
+      <span class="cin-arc"></span>
+      <span class="cin-arc a2"></span>
+      <div class="cin-dots" id="cinDots"></div>
+      <div class="cin-count"><b id="cinNum">0</b><span id="cinWord">حاضر</span><i class="cin-total" id="cinTotal">من إجمالي ٥ موظفين</i></div>
+    </div>
+    <h1 class="cin-title">النيل</h1>
+    <p class="cin-sub">النيل يبني ديار</p>
+  </div>
+  <div class="cin-hint">اضغط للمتابعة</div>
+</section>
+
+<div id="splash" role="status" aria-label="النيل ترحب بكم">
+  <div class="splash-in">
+    <span class="splash-mark" aria-hidden="true">
+      <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><ellipse cx="16" cy="16" rx="10" ry="4.6" fill="none" stroke="#f5b301" stroke-width="2" transform="rotate(-28 16 16)"/><circle cx="16" cy="16" r="3.1" fill="#f5b301"/></svg>
+    </span>
+    <h1>النيل ترحب بكم</h1>
+    <span class="rule" aria-hidden="true"></span>
+    <p>النيل يبني ديار</p>
+    <span class="splash-hint">إذا ظلت الشاشة فارغة، حدِّث الصفحة</span>
+  </div>
+</div>
+<div class="print-head" id="printHead"></div>
+<div id="boot" class="boot" role="status"><div class="boot-ring"></div><p>جارٍ التحميل…</p></div>
+
+<header class="bar">
+  <div class="bar-in">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="9" ry="4.2" transform="rotate(-28 12 12)"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>
+      </span>
+      <span class="brand-text">
+        <b>النيل</b>
+        <i id="barSub">سجِّل حضورك وانصرافك من هاتفك</i>
+      </span>
+    </div>
+    <div class="bar-actions">
+      <button id="btnAdmin" class="btn ghost-light" hidden>لوحة المدير</button>
+      <button id="btnBack" class="btn ghost-light" hidden>تسجيل الحضور</button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ the employee screen ============ -->
+<main id="screen-checkin" class="wrap">
+  <section class="card punch-card gate-card" id="empLoginCard">
+    <p class="gate-ayah">﴿وَأَن لَّيْسَ لِلْإِنسَانِ إِلَّا مَا سَعَىٰ﴾</p>
+    <div class="gate-brand">
+      <span class="gate-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg"><ellipse cx="16" cy="16" rx="10" ry="4.6" fill="none" stroke="currentColor" stroke-width="1.8" transform="rotate(-28 16 16)"/><circle cx="16" cy="16" r="3" fill="currentColor"/></svg>
+      </span>
+      <span class="gate-name sm">النيل</span>
+    </div>
+    <div class="field">
+      <div class="field-box">
+        <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg></span>
+        <input id="eUser" dir="ltr" autocomplete="username" placeholder="ahmed" aria-label="اسم الدخول">
+      </div>
+    </div>
+    <div class="field">
+      <div class="field-box">
+        <span class="f-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span>
+        <input id="ePass" type="password" autocomplete="current-password" placeholder="كلمة المرور" aria-label="كلمة المرور">
+      </div>
+    </div>
+    <p class="form-error" id="empLoginError" hidden></p>
+    <button class="btn primary gate-btn" id="btnEmpLogin" type="button">دخول</button>
+    <noscript><p class="form-error" style="display:block">جافاسكربت معطّل في المتصفح، والصفحة تحتاجه للدخول. فعِّله أو افتح الصفحة في متصفح آخر.</p></noscript>
+  </section>
+
+  <section class="card punch-card" id="empPunchCard" hidden>
+    <p class="hello" id="empHello"></p>
+    <p id="myState" class="mystate"></p>
+    <div class="punch-btns">
+      <button id="btnIn" class="punch in" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+        حضور
+      </button>
+      <button id="btnOut" class="punch out" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h9"/></svg>
+        انصراف
+      </button>
+    </div>
+    <p class="hint">عند الضغط على «حضور» أو «انصراف» يُسجَّل الوقت والمكان الذي أنت فيه، ويطّلع عليهما المدير في التقرير.</p>
+    <p class="hint" id="geoNote" hidden></p>
+    <div class="toolbar"><button class="btn link" id="btnEmpLogout" type="button">تسجيل الخروج</button></div>
+  </section>
+
+  <p class="foot-note" id="empFoot">النيل — الحضور والانصراف بالساعة والمكان. التقارير تُعرض في لوحة المدير فقط.</p>
+
+  <section class="card install-card" id="installCard" hidden aria-hidden="true">
+    <h2 class="card-title">ثبِّت «النيل» على هاتفك</h2>
+    <p class="hint">ستظهر أيقونة على الشاشة الرئيسية، وتفتح التطبيق بضغطة واحدة دون البحث عن الرابط.</p>
+    <div class="toolbar"><button class="btn primary" id="btnInstall" type="button">ثبّت التطبيق</button></div>
+    <p class="hint">إذا لم يعمل الزر: من قائمة كروم (⋮) اختر «إضافة إلى الشاشة الرئيسية».</p>
+  </section>
+
+</main>
+
+<!-- ============ الشاشة السينمائية من لوحة المدير ============ -->
+<div id="cinemaBig" class="cinema-stage sticky" hidden aria-label="شاشة النيل">
+  <div class="cin-bg"></div>
+  <div class="cin-stars" aria-hidden="true"></div>
+  <button class="cin-back" id="cinemaClose" type="button">رجوع للوحة المدير</button>
+  <div class="cin-inner">
+    <div class="cin-ring" aria-hidden="true">
+      <span class="cin-arc"></span>
+      <span class="cin-arc a2"></span>
+      <div class="cin-dots" id="cinDots2"></div>
+      <div class="cin-count"><b id="cinNum2">0</b><span>حضور الآن</span><i class="cin-total" id="cinTotal2">من إجمالي ٥ موظفين</i></div>
+    </div>
+    <h1 class="cin-title">النيل</h1>
+    <p class="cin-sub">النيل يبني ديار</p>
+    <div class="cin-cards" id="cinCards"></div>
+  </div>
+</div>
+
+<!-- ============ the manager screen ============ -->
+<main id="screen-admin" class="wrap" hidden>
+  <nav class="subtabs" aria-label="أقسام لوحة المدير">
+    <button class="subtab subtab-office" data-view="office" type="button" aria-label="شاشة المكتب"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v2H3zM4 10h2v7H4zm14 0h2v7h-2zM4 15h16v2H4z"/></svg>المكتب</button>
+    <button class="subtab subtab-cinema" data-view="cinema" type="button" aria-label="شاشة النيل السينمائية"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5C7 5 2.7 8 1 12c1.7 4 6 7 11 7s9.3-3 11-7c-1.7-4-6-7-11-7Zm0 11.5A4.5 4.5 0 1 1 12 7.5a4.5 4.5 0 0 1 0 9Z"/><circle cx="12" cy="12" r="2.3"/></svg>النيل</button>
+    <button class="subtab subtab-report is-on" data-view="report" type="button"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19h16v2H4zM6 10h3v7H6zm4.5-5h3v12h-3zM15 13h3v4h-3z"/></svg>التقرير</button>
+    <button class="subtab subtab-payroll" data-view="payroll" type="button"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7Zm0 2a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3ZM3 5h18v2H3zm0 12h18v2H3z"/></svg>الرواتب</button>
+    <button class="subtab subtab-staff" data-view="staff" type="button"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.2"/><path d="M3 19c.8-3.2 3.2-5 6-5s5.2 1.8 6 5z"/><circle cx="17.5" cy="9.5" r="2.4"/><path d="M15.5 13.4c2.6.2 4.4 1.9 5 4.6h-4.2"/></svg>الموظفون</button>
+    <button class="subtab subtab-place" data-view="place" type="button"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c3.6 0 6.5 2.9 6.5 6.5 0 4.6-6.5 12-6.5 12S5.5 13.6 5.5 9c0-3.6 2.9-6.5 6.5-6.5Zm0 4a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"/></svg>موقع الشركة</button>
+    <button class="subtab subtab-account" data-view="account" type="button"><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.4"/><path d="M12 2.5 13.6 5l2.9-.4 1 2.8 2.6 1.4-1 2.8 1 2.8-2.6 1.4-1 2.8-2.9-.4L12 21.5 10.4 19l-2.9.4-1-2.8L3.9 15.2l1-2.8-1-2.8 2.6-1.4 1-2.8 2.9.4z" opacity=".35"/></svg>الحساب</button>
+    <button class="subtab subtab-managers" data-view="managers" type="button" id="tabManagers" hidden><svg class="cin-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6zM18.5 5.6l1.2 1.2 2.3-2.3"/></svg>المديرون</button>
+  </nav>
+
+  <section id="view-report">
+  <div class="seg-bar" role="tablist" aria-label="نوع التقرير">
+    <button class="seg is-on" data-rep="day" type="button">تقرير يومي</button>
+    <button class="seg" data-rep="month" type="button">تقرير شهري</button>
+  </div>
+  <section id="view-today">
+    <section class="card latest">
+      <div class="list-head"><h2>آخر التسجيلات</h2><span class="muted" id="latestCount"></span></div>
+      <div id="latestList" class="latest-list"></div>
+    </section>
+    <div class="notice warn" id="fenceNote" hidden>
+      <span>موقع الشركة غير محدد، لذلك لا يُعلَّم أي تسجيل بـ«خارج النطاق» حاليًا.</span>
+      <button class="btn link" id="btnGoFence" type="button">حدّد موقع الشركة</button>
+    </div>
+    <div class="toolbar">
+      <input type="date" id="dayPick" class="date-input" aria-label="اختيار يوم">
+      <button class="btn ghost" id="btnToday" type="button">اليوم</button>
+      <button class="btn ghost" id="btnDayPrint" type="button">طباعة</button>
+      <button class="btn ghost" id="btnShareReport" type="button">مشاركة التقرير</button>
+      <span id="adminDayLabel" class="muted"></span>
+    </div>
+    <section class="counts small">
+      <div class="cnt present"><b id="aPresent">0</b><span>حضور</span></div>
+      <div class="cnt absent"><b id="aAbsent">0</b><span>غائب</span></div>
+      <div class="cnt total"><b id="aTotal">0</b><span>الإجمالي</span></div>
+    </section>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>الموظف</th><th>حضور</th><th>انصراف</th><th>المكان</th><th></th></tr>
+        </thead>
+        <tbody id="dayBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="view-month" hidden>
+    <div class="toolbar">
+      <input type="month" id="monthPick" class="date-input" aria-label="اختيار شهر">
+      <button class="btn ghost" id="btnMonthPrint" type="button">طباعة</button>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>الموظف</th><th>أيام العمل</th><th>حضور</th><th>غياب</th><th>خصم</th><th>الصافي</th><th>متوسط</th><th>ساعات</th></tr>
+        </thead>
+        <tbody id="monthBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">«أيام العمل» = كل يوم في الشهر ما عدا الجمعة (إجازة أسبوعية مدفوعة). «الغياب» = يوم عمل دون تسجيل، ويُخصم عنه ١٠٠ جنيه. يبدأ الحساب من ١ يناير ٢٠٢٧.</p>
+    <h2 class="section-title">تفصيل الأيام — من حضر وفي أي ساعة</h2>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>التاريخ</th><th>الموظف</th><th>حضور</th><th>انصراف</th><th>المكان</th></tr>
+        </thead>
+        <tbody id="monthDetailBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  </section>
+
+  <section id="view-payroll" hidden>
+    <div class="toolbar">
+      <input type="month" id="payrollPick" class="date-input" aria-label="شهر الرواتب">
+      <button class="btn ghost" id="btnPayrollPrint" type="button">طباعة</button>
+      <span id="payrollRange" class="muted"></span>
+    </div>
+    <section class="counts small">
+      <div class="cnt total"><b id="pSalary">0</b><span>إجمالي الرواتب</span></div>
+      <div class="cnt absent"><b id="pFee">0</b><span>إجمالي الخصم</span></div>
+      <div class="cnt present"><b id="pNet">0</b><span>الصافي المستحق</span></div>
+    </section>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead>
+          <tr><th>الموظف</th><th>المواعيد</th><th>أيام العمل</th><th>حضور</th><th>غياب</th><th>خصم</th><th>الصافي</th><th></th></tr>
+        </thead>
+        <tbody id="payrollBody"></tbody>
+      </table>
+    </div>
+    <p class="hint" id="payrollNote">الجمعة إجازة أسبوعية مدفوعة — لا تُحسب غيابًا ولا يُخصم عنها. يُخصم عن الغياب ١٠٠ جنيه، والراتب الأساسي ٣٠٠٠ جنيه في الشهر. يبدأ الحساب من ١ يناير ٢٠٢٧، ولا تُحسب أي بيانات قبله.</p>
+  </section>
+
+
+  <section id="view-office" hidden>
+    <div class="office-head">
+      <div class="office-count"><b id="officeNow">0</b><span>حضور الآن من <b id="officeTotal">0</b></span></div>
+      <div class="office-date" id="officeDate"></div>
+    </div>
+    <div class="office-wrap" id="officeWrap">
+      <div class="office-plan" id="officePlan"></div>
+      <div class="office3d" id="office3d" hidden></div>
+      <div class="office-note" id="office3dNote" hidden></div>
+    </div>
+    <div class="office-tools">
+      <button class="btn link" id="office3dToggle" type="button">تشغيل النسخة 3D</button>
+      <span class="hint" id="officeHint">يتحدّث المكتب تلقائيًا مع كل حضور أو انصراف.</span>
+    </div>
+  </section>
+
+  <section id="view-staff" hidden>
+    <div class="toolbar">
+      <button class="btn primary" id="btnAddStaff" type="button">+ موظف جديد</button>
+    </div>
+    <div class="table-wrap">
+      <table class="tbl">
+        <thead><tr><th>الاسم</th><th>الدخول</th><th>الموبايل</th><th>الحالة</th><th></th></tr></thead>
+        <tbody id="staffBody"></tbody>
+      </table>
+    </div>
+    <p class="hint">يدخل الموظف باسم الدخول وكلمة المرور من هنا. «كلمة مرور» تُنشئ كلمة جديدة، و«موقوف» يمنع الدخول فورًا.</p>
+  </section>
+
+  <section id="view-place" hidden>
+    <div class="card">
+      <h2 class="card-title">موقع الشركة</h2>
+      <p class="hint">يُقاس كل تسجيل على هذا الموقع. ومن يسجّل من خارج النطاق يُحفظ تسجيله ويُعلَّم «خارج النطاق»، ولا يُرفض.</p>
+      <div class="field">
+        <label for="wLat">خط العرض (Latitude)</label>
+        <input id="wLat" dir="ltr" inputmode="decimal" placeholder="26.123456">
+      </div>
+      <div class="field">
+        <label for="wLon">خط الطول (Longitude)</label>
+        <input id="wLon" dir="ltr" inputmode="decimal" placeholder="32.123456">
+      </div>
+      <div class="field">
+        <label for="wRadius">النطاق المسموح بالمتر</label>
+        <input id="wRadius" dir="ltr" inputmode="numeric" placeholder="150">
+      </div>
+      <div class="field">
+        <label for="wReportAt">وقت التقرير اليومي (بالساعة)</label>
+        <input id="wReportAt" dir="ltr" inputmode="numeric" maxlength="5" placeholder="21:00">
+      </div>
+      <div class="toolbar">
+        <button class="btn ghost" id="btnSaveReportAt" type="button">حفظ وقت التقرير</button>
+        <button class="btn ghost" id="btnUseHere" type="button">استخدم موقعي الحالي</button>
+        <button class="btn primary" id="btnSaveSettings" type="button">حفظ موقع الشركة</button>
+        <button class="btn ghost" id="btnClearSettings" type="button">مسح الموقع</button>
+      </div>
+      <p class="hint" id="settingsState"></p>
+      <p class="form-error" id="settingsError" hidden></p>
+    </div>
+  </section>
+
+  <section id="view-account" hidden>
+    <div class="card">
+      <h2 class="card-title">حساب المدير</h2>
+      <div class="field">
+        <label for="mName">الاسم</label>
+        <input id="mName" autocomplete="name">
+      </div>
+      <div class="field">
+        <label for="mEmail">البريد الإلكتروني</label>
+        <input id="mEmail" type="email" dir="ltr" autocomplete="username">
+      </div>
+      <div class="field">
+        <label for="mCur">كلمة المرور الحالية <span class="opt">(لتغيير كلمة المرور)</span></label>
+        <input id="mCur" type="password" autocomplete="current-password">
+      </div>
+      <div class="field">
+        <label for="mNew">كلمة مرور جديدة <span class="opt">(اختياري)</span></label>
+        <input id="mNew" type="password" autocomplete="new-password">
+      </div>
+      <div class="toolbar">
+        <button class="btn primary" id="btnSaveAccount" type="button">حفظ</button>
+        <button class="btn ghost" id="btnLogout" type="button">تسجيل الخروج</button>
+      </div>
+      <p class="form-error" id="accountError" hidden></p>
+    </div>
+  </section>
+
+  <section id="view-managers" hidden>
+    <div class="card">
+      <h2 class="card-title">إضافة مدير</h2>
+      <p class="hint">المدير له نفس صلاحياتك في كل شيء: الموظفون، الموقع، التقارير، الرواتب والحساب. أنت وحدك من يضيفه أو يحذفه.</p>
+      <div class="field">
+        <label for="mgName">الاسم</label>
+        <input id="mgName" autocomplete="off" placeholder="اسم المدير">
+      </div>
+      <div class="field">
+        <label for="mgEmail">البريد الإلكتروني (يُستخدم للدخول)</label>
+        <input id="mgEmail" type="email" dir="ltr" autocomplete="off" placeholder="manager@example.com">
+      </div>
+      <div class="field">
+        <label for="mgPass">كلمة المرور</label>
+        <input id="mgPass" type="password" dir="ltr" autocomplete="new-password" placeholder="٦ أحرف أو أرقام على الأقل">
+      </div>
+      <div class="toolbar"><button class="btn primary" id="btnAddManager" type="button">إضافة المدير</button></div>
+      <p class="form-error" id="mgError" hidden></p>
+    </div>
+    <section class="card">
+      <h2 class="card-title">المديرون</h2>
+      <p class="hint">حساب المالك لا يُحذف ولا يُعدَّل من هنا.</p>
+      <div id="managersList" class="mgr-list"></div>
+    </section>
+  </section>
+</main>
+
+<!-- ============ sign in / first account ============ -->
+<div class="overlay" id="loginOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+    <div class="modal-head">
+      <h2 id="loginTitle">دخول المدير</h2>
+      <button class="x" id="loginClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <form id="loginForm" novalidate>
+      <div class="field">
+        <label for="lEmail">البريد الإلكتروني</label>
+        <input id="lEmail" type="email" dir="ltr" autocomplete="username" placeholder="name@example.com">
+      </div>
+      <div class="field">
+        <label for="lPass">كلمة المرور</label>
+        <input id="lPass" type="password" autocomplete="current-password">
+      </div>
+      <p class="form-error" id="loginError" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="loginCancel">إلغاء</button>
+        <button type="submit" class="btn primary">دخول</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="setupOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <div class="modal-head">
+      <h2 id="setupTitle">إنشاء حساب المدير</h2>
+      <button class="x" id="setupClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <form id="setupForm" novalidate>
+      <p class="hint">هذه أول مرة تفتح فيها التطبيق. أنشئ حساب المدير، ثم أضف الموظفين من لوحة المدير.</p>
+      <div class="field">
+        <label for="sNameM">اسمك</label>
+        <input id="sNameM" autocomplete="name" placeholder="مهندس الحسن">
+      </div>
+      <div class="field">
+        <label for="sEmail">البريد الإلكتروني</label>
+        <input id="sEmail" type="email" dir="ltr" autocomplete="username" placeholder="name@example.com">
+      </div>
+      <div class="field">
+        <label for="sPass">كلمة المرور</label>
+        <input id="sPass" type="password" autocomplete="new-password">
+      </div>
+      <div class="field">
+        <label for="sSetupCode">كود الإعداد</label>
+        <input id="sSetupCode" dir="ltr" autocomplete="off" placeholder="من المسؤول">
+      </div>
+      <p class="hint">يمنحك المسؤول كود الإعداد مرة واحدة، ويُغلق بعد إنشاء الحساب.</p>
+      <p class="form-error" id="setupError" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="setupCancel">إلغاء</button>
+        <button type="submit" class="btn primary">إنشاء الحساب</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ============ add / edit an employee ============ -->
+<div class="overlay" id="staffOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="staffTitle">
+    <div class="modal-head">
+      <h2 id="staffTitle">موظف جديد</h2>
+      <button class="x" id="staffClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <form id="staffForm" novalidate>
+      <div class="field">
+        <label for="sName">الاسم الكامل</label>
+        <input id="sName" autocomplete="off" placeholder="الاسم كما هو مكتوب">
+      </div>
+      <div class="field">
+        <label for="sPhone">رقم الموبايل</label>
+        <input id="sPhone" dir="ltr" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+      </div>
+      <div class="field">
+        <label for="sUser">اسم الدخول</label>
+        <input id="sUser" dir="ltr" autocomplete="off" maxlength="32" placeholder="حروف إنجليزية وأرقام، مثال: ahmed">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="sStart">بداية العمل</label>
+          <input id="sStart" type="time" value="09:00" dir="ltr">
+        </div>
+        <div class="field">
+          <label for="sEnd">نهاية العمل</label>
+          <input id="sEnd" type="time" value="16:00" dir="ltr">
+        </div>
+      </div>
+      <div class="field">
+        <label for="sSalary">الراتب الشهري (جنيه)</label>
+        <input id="sSalary" type="number" inputmode="numeric" min="0" step="50" value="3000" dir="ltr">
+      </div>
+      <div class="field" id="sPassWrap">
+        <label for="sPassE">كلمة المرور</label>
+        <input id="sPassE" dir="ltr" autocomplete="off" maxlength="64" placeholder="٦ أحرف أو أرقام على الأقل">
+      </div>
+      <label class="check" id="activeWrap" hidden>
+        <input type="checkbox" id="sActive"> <span>على القائمة (يستطيع تسجيل حضوره)</span>
+      </label>
+      <p class="form-error" id="staffError" hidden></p>
+      <div class="modal-actions">
+        <button type="button" class="btn ghost" id="staffCancel">إلغاء</button>
+        <button type="submit" class="btn primary">حفظ</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="overlay" id="mgrPassOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="mgrPassTitle">
+    <div class="modal-head">
+      <h2 id="mgrPassTitle">كلمة مرور جديدة للمدير</h2>
+      <button class="x" id="mgrPassClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <p class="hint" id="mgrPassWho"></p>
+    <div class="field">
+      <label for="mgrPassNew">كلمة المرور الجديدة</label>
+      <input id="mgrPassNew" type="password" dir="ltr" autocomplete="new-password" placeholder="٦ أحرف أو أرقام على الأقل">
+    </div>
+    <p class="form-error" id="mgrPassError" hidden></p>
+    <div class="modal-actions">
+      <button class="btn ghost" id="mgrPassCancel" type="button">إلغاء</button>
+      <button class="btn primary" id="mgrPassSave" type="button">حفظ</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="codeOverlay" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="codeTitle">
+    <div class="modal-head">
+      <h2 id="codeTitle">كلمة مرور جديدة</h2>
+      <button class="x" id="codeClose" aria-label="إغلاق" type="button">×</button>
+    </div>
+    <p class="hint" id="codeWho"></p>
+    <div class="code-big" id="codeValue">00000000</div>
+    <p class="hint">هذه كلمة المرور الجديدة، وتظهر مرة واحدة فقط. أرسلها إلى الموظف، وإذا فُقدت فأنشئ كلمة أخرى.</p>
+    <div class="modal-actions">
+      <button class="btn primary" id="btnCopyCode" type="button">نسخ</button>
+      <button class="btn ghost" id="codeDone" type="button">تم</button>
+    </div>
+  </div>
+</div>
+<div class="code-slip" id="codeSlip"></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
