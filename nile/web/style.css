@@ -847,3 +847,7 @@ body:has(#empPunchCard:not([hidden])) #screen-checkin .foot-note{
 .dt-d{flex:1;font-weight:700;color:#dbe3ff}
 .dt-t{font-variant-numeric:tabular-nums;color:#a8b6d8}
 .dt-s{font-weight:800;font-size:11.5px;color:#cfd8f5;white-space:nowrap}
+
+/* شاشة الترحيب: اسم المكتب وسطر الشعار — بخط أوضح يناسب السطر الطويل */
+#cinema .cin-title{font-size:clamp(19px,5.4vw,29px);letter-spacing:0;line-height:1.6;max-width:92vw;padding:0 4px}
+#cinema .cin-sub{font-size:clamp(13px,3.9vw,17px);letter-spacing:0}
