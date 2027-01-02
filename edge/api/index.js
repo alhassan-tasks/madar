@@ -1,10 +1,25 @@
 // Thin transparent proxy: keeps cookies, POST bodies and redirects intact so the
 // Madar app can live on a stable hostname while the Go server stays where it is.
-const TARGET = process.env.MADAR_TARGET || 'https://madar-wi02.onrender.com';
+const MADAR = process.env.MADAR_TARGET || 'https://madar-wi02.onrender.com';
+const NILE = process.env.NILE_TARGET || 'https://nile-02ep.onrender.com';
 
 export const config = { api: { bodyParser: false } };
 
 export default async function handler(req, res) {
+  // النيل ساكن على نفس الدومين تحت /nile، والباقي لمدار زي ما هو.
+  let TARGET = MADAR;
+  let url = req.url;
+  if (url === '/nile' || url.startsWith('/nile?') || url.startsWith('/nile/')) {
+    TARGET = NILE;
+    url = url.slice('/nile'.length) || '/';
+    if (url.startsWith('?')) url = '/' + url;
+    if (url === '/') {
+      res.statusCode = 308;
+      res.setHeader('location', '/nile/');
+      res.end();
+      return;
+    }
+  }
   const chunks = [];
   for await (const c of req) chunks.push(c);
   const body = chunks.length ? Buffer.concat(chunks) : undefined;
@@ -18,7 +33,7 @@ export default async function handler(req, res) {
 
   let r;
   try {
-    r = await fetch(TARGET + req.url, {
+    r = await fetch(TARGET + url, {
       method: req.method,
       headers,
       body: req.method === 'GET' || req.method === 'HEAD' ? undefined : body,

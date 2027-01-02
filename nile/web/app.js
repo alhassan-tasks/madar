@@ -176,7 +176,7 @@ async function load(force) {
   const p = new URLSearchParams();
   if (DAY) p.set('day', DAY);
   if (MONTH) p.set('month', MONTH);
-  const data = await api('GET', '/api/state' + (p.toString() ? '?' + p.toString() : ''));
+  const data = await api('GET', 'api/state' + (p.toString() ? '?' + p.toString() : ''));
   const json = JSON.stringify(data);
   if (!force && json === lastJSON) return;
   lastJSON = json;
@@ -323,7 +323,7 @@ async function empLogin() {
   const btn = $('btnEmpLogin');
   btn.disabled = true;
   try {
-    const res = await api('POST', '/api/emp/login', { username, password });
+    const res = await api('POST', 'api/emp/login', { username, password });
     $('ePass').value = '';
     await load(true);
     if (res && res.manager) {
@@ -340,7 +340,7 @@ async function empLogin() {
 }
 
 async function empLogout() {
-  try { await api('POST', '/api/emp/logout'); } catch (e) {}
+  try { await api('POST', 'api/emp/logout'); } catch (e) {}
   await load(true).catch(() => {});
   toast('تم تسجيل الخروج من حسابك');
 }
@@ -584,7 +584,7 @@ async function addManager() {
   const btn = $('btnAddManager');
   btn.disabled = true;
   try {
-    await api('POST', '/api/managers', body);
+    await api('POST', 'api/managers', body);
     $('mgName').value = '';
     $('mgEmail').value = '';
     $('mgPass').value = '';
@@ -741,7 +741,7 @@ async function submitStaff(e) {
       await api('PUT', `/api/staff/${editingStaff}`, body);
       toast('تم حفظ التعديل');
     } else {
-      await api('POST', '/api/staff', body);
+      await api('POST', 'api/staff', body);
       toast('تمت إضافة الموظف');
       showLogin(body.name, body.username, body.password);
     }
@@ -791,7 +791,7 @@ async function submitLogin(e) {
   e.preventDefault();
   const err = (m) => { $('loginError').textContent = m; $('loginError').hidden = false; };
   try {
-    await api('POST', '/api/login', { email: $('lEmail').value.trim(), password: $('lPass').value });
+    await api('POST', 'api/login', { email: $('lEmail').value.trim(), password: $('lPass').value });
     closeLogin();
     await load(true);
     showScreen('admin');
@@ -811,7 +811,7 @@ async function submitSetup(e) {
   e.preventDefault();
   const err = (m) => { $('setupError').textContent = m; $('setupError').hidden = false; };
   try {
-    await api('POST', '/api/setup', {
+    await api('POST', 'api/setup', {
       name: $('sNameM').value.trim(),
       email: $('sEmail').value.trim(),
       password: $('sPass').value,
@@ -1030,7 +1030,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     btn.disabled = true;
     try {
-      await api('PUT', '/api/settings', { lat, lon, radius, reportAt });
+      await api('PUT', 'api/settings', { lat, lon, radius, reportAt });
       await load(true);
       renderAdmin();
       toast('تم حفظ موقع الشركة');
@@ -1052,7 +1052,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     btn.disabled = true;
     try {
-      await api('PUT', '/api/settings', { reportAt: v });
+      await api('PUT', 'api/settings', { reportAt: v });
       await load(true);
       toast('تم حفظ وقت التقرير اليومي');
     } catch (er) {
@@ -1066,7 +1066,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('btnClearSettings').addEventListener('click', async () => {
     if (!confirm('مسح موقع الشركة؟ بعد ذلك لن يُعلَّم أي تسجيل بـ«خارج النطاق».')) return;
     try {
-      await api('PUT', '/api/settings', { clear: true });
+      await api('PUT', 'api/settings', { clear: true });
       $('wLat').value = ''; $('wLon').value = ''; $('wRadius').value = '150';
       await load(true);
       renderAdmin();
@@ -1081,7 +1081,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('accountError').hidden = true;
     btn.disabled = true;
     try {
-      await api('PUT', '/api/manager', {
+      await api('PUT', 'api/manager', {
         name: $('mName').value.trim(),
         email: $('mEmail').value.trim(),
         currentPassword: $('mCur').value,
@@ -1098,7 +1098,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
   $('btnLogout').addEventListener('click', async () => {
-    try { await api('POST', '/api/logout'); } catch (e) {}
+    try { await api('POST', 'api/logout'); } catch (e) {}
     await load(true).catch(() => {});
     showScreen('checkin');
     toast('تم تسجيل الخروج من حساب المدير');
@@ -1892,7 +1892,7 @@ async function boot() {
       // أي نسخة جديدة من الـservice worker تتنزّل من الشبكة على طول (مش من
       // كاش المتصفح)، ولما تمسك الصفحة نعمل تحديث مرة واحدة عشان الواجهة
       // الجديدة تظهر من أول فتحة.
-      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' })
+      navigator.serviceWorker.register('sw.js', { scope: './', updateViaCache: 'none' })
         .then((reg) => { try { reg.update(); } catch (e) {} })
         .catch(() => {});
       let swReloaded = false;

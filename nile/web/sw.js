@@ -2,10 +2,10 @@
    القاعدة: لو فيه نت، هات آخر نسخة من السيرفر دايمًا (عشان أي تحديث يوصل
    فورًا). الكاش للطوارئ بس: يفتح الواجهة لو النت قطع. مفيش أي رد من /api
    بيتخزن أبدًا. */
-const CACHE = 'nile-v3';
+const CACHE = 'nile-v4';
 const SHELL = [
-  '/', '/index.html', '/style.css', '/app.js', '/manifest.json',
-  '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png'
+  './', 'index.html', 'style.css', 'app.js', 'manifest.json',
+  'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (e) => {
@@ -23,8 +23,8 @@ self.addEventListener('activate', (e) => {
 });
 
 function isCode(url) {
-  return url.pathname === '/' || url.pathname === '/index.html' ||
-    /\.(js|css|json|webmanifest)$/.test(url.pathname);
+  return /\.(js|css|json|webmanifest)$/.test(url.pathname) ||
+    /\/(index\.html)?$/.test(url.pathname);
 }
 
 self.addEventListener('fetch', (e) => {
@@ -32,7 +32,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;   // البيانات دايمًا من السيرفر
+  if (url.pathname.indexOf('/api/') >= 0) return;   // البيانات دايمًا من السيرفر
   if (url.pathname.endsWith('.apk')) return;      // ملفات التحميل دايمًا من السيرفر
 
   // الصفحة والكود: من الشبكة الأول، والكاش لو الشبكة وقعت.
@@ -42,7 +42,7 @@ self.addEventListener('fetch', (e) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
         return res;
-      }).catch(() => caches.match(req).then((hit) => hit || caches.match('/')).then((hit) => hit || offline()))
+      }).catch(() => caches.match(req).then((hit) => hit || caches.match('./')).then((hit) => hit || offline()))
     );
     return;
   }
