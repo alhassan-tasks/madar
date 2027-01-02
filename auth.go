@@ -9,11 +9,11 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
-	"net/http"
 )
 
 var (
@@ -176,6 +176,21 @@ func (r *rateLimiter) sweep() {
 			r.hits[k] = keep
 		}
 	}
+}
+
+// sessionTokenCandidates بيرجّع كل التوكنات اللي ممكن تكون الجلسة: اللي في
+// الكوكي الأول وبعده اللي في الهيدر. لو الكوكي كان قديم وميت (الموبايل
+// بيفضل شايله ٦٠ يوم) بيفشل في البحث ونكمّل على توكن التطبيق بدل ما نقول
+// للزائر «انتهت جلستك» وهو معاه توكن سليم.
+func sessionTokenCandidates(r *http.Request, cookieName, headerName string) []string {
+	out := make([]string, 0, 2)
+	if c, err := r.Cookie(cookieName); err == nil && c.Value != "" {
+		out = append(out, c.Value)
+	}
+	if h := strings.TrimSpace(r.Header.Get(headerName)); h != "" && (len(out) == 0 || h != out[0]) {
+		out = append(out, h)
+	}
+	return out
 }
 
 // sessionFromRequest بياخد توكن الجلسة من الكوكي، ولو الكوكي مش موجود (زي

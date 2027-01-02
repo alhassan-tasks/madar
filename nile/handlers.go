@@ -117,15 +117,12 @@ func (a *app) setSession(w http.ResponseWriter, managerID string) error {
 }
 
 func (a *app) currentManager(r *http.Request) (Manager, bool) {
-	tok := sessionFromRequest(r, sessionCookie, mgrTokenHeader)
-	if tok == "" {
-		return Manager{}, false
+	for _, tok := range sessionTokenCandidates(r, sessionCookie, mgrTokenHeader) {
+		if m, err := a.store.SessionManager(tokenHash(tok), time.Now()); err == nil {
+			return m, true
+		}
 	}
-	m, err := a.store.SessionManager(tokenHash(tok), time.Now())
-	if err != nil {
-		return Manager{}, false
-	}
-	return m, true
+	return Manager{}, false
 }
 
 func (a *app) requireManager(w http.ResponseWriter, r *http.Request) (Manager, bool) {
@@ -628,15 +625,12 @@ func (a *app) setEmpSession(w http.ResponseWriter, staffID string) (string, erro
 // currentEmployee is the employee signed in on this phone, if any. The row is
 // read on every request, so stopping an employee cuts him off at once.
 func (a *app) currentEmployee(r *http.Request) (Staff, bool) {
-	tok := sessionFromRequest(r, empCookie, empTokenHeader)
-	if tok == "" {
-		return Staff{}, false
+	for _, tok := range sessionTokenCandidates(r, empCookie, empTokenHeader) {
+		if st, err := a.store.EmpSessionStaff(tokenHash(tok), time.Now()); err == nil {
+			return st, true
+		}
 	}
-	st, err := a.store.EmpSessionStaff(tokenHash(tok), time.Now())
-	if err != nil {
-		return Staff{}, false
-	}
-	return st, true
+	return Staff{}, false
 }
 
 // handleEmpLogin signs one employee in with the name and password the manager
@@ -691,7 +685,7 @@ func (a *app) handleEmpLogin(w http.ResponseWriter, r *http.Request) {
 }
 
 func (a *app) handleEmpLogout(w http.ResponseWriter, r *http.Request) {
-	if tok := sessionFromRequest(r, empCookie, empTokenHeader); tok != "" {
+	for _, tok := range sessionTokenCandidates(r, empCookie, empTokenHeader) {
 		_ = a.store.DeleteEmpSession(tokenHash(tok))
 	}
 	http.SetCookie(w, &http.Cookie{Name: empCookie, Value: "", Path: "/", MaxAge: -1, HttpOnly: true, Secure: a.secure, SameSite: http.SameSiteLaxMode})
@@ -1133,21 +1127,24 @@ func (a *app) handleSettingsSave(w http.ResponseWriter, r *http.Request) {
 // بتاريخ جديد — عشان الجلسة ما تقعش بعد إعادة تحميل أو قفل شاشة أو تغيير شبكة.
 func (a *app) renewSessions(w http.ResponseWriter, r *http.Request) {
 	exp := time.Now().Add(sessionTTL)
-	if c, err := r.Cookie(sessionCookie); err == nil && c.Value != "" {
-		if err := a.store.TouchSession(tokenHash(c.Value), exp); err == nil {
+	// بنجدّد الجلسة اللي اشتغلت فعلًا (كوكي أو توكن التطبيق) وبنصلّح الكوكي
+	// لو كان ميت، عشان الزيارة الجاية تمشي من غير أي رسالة «انتهت جلستك».
+	for _, tok := range sessionTokenCandidates(r, sessionCookie, mgrTokenHeader) {
+		if err := a.store.TouchSession(tokenHash(tok), exp); err == nil {
 			http.SetCookie(w, &http.Cookie{
-				Name: sessionCookie, Value: c.Value, Path: "/", HttpOnly: true,
+				Name: sessionCookie, Value: tok, Path: "/", HttpOnly: true,
 				SameSite: http.SameSiteLaxMode, Secure: a.secure, MaxAge: int(sessionTTL.Seconds()),
 			})
+			break
 		}
 	}
-	if c, err := r.Cookie(empCookie); err == nil && c.Value != "" {
-		if err := a.store.TouchEmpSession(tokenHash(c.Value), exp); err == nil {
+	for _, tok := range sessionTokenCandidates(r, empCookie, empTokenHeader) {
+		if err := a.store.TouchEmpSession(tokenHash(tok), exp); err == nil {
 			http.SetCookie(w, &http.Cookie{
-				Name: empCookie, Value: c.Value, Path: "/", HttpOnly: true,
+				Name: empCookie, Value: tok, Path: "/", HttpOnly: true,
 				SameSite: http.SameSiteLaxMode, Secure: a.secure, MaxAge: int(sessionTTL.Seconds()),
 			})
+			break
 		}
 	}
 }
-
