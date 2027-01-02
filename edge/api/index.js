@@ -9,16 +9,16 @@ export default async function handler(req, res) {
   // النيل ساكن على نفس الدومين تحت /nile، والباقي لمدار زي ما هو.
   let TARGET = MADAR;
   let url = req.url;
-  if (url === '/nile' || url.startsWith('/nile?') || url.startsWith('/nile/')) {
+  if (url === '/nile') {
+    res.statusCode = 308;
+    res.setHeader('location', '/nile/');
+    res.end();
+    return;
+  }
+  if (url.startsWith('/nile/') || url.startsWith('/nile?')) {
     TARGET = NILE;
     url = url.slice('/nile'.length) || '/';
     if (url.startsWith('?')) url = '/' + url;
-    if (url === '/') {
-      res.statusCode = 308;
-      res.setHeader('location', '/nile/');
-      res.end();
-      return;
-    }
   }
   const chunks = [];
   for await (const c of req) chunks.push(c);
