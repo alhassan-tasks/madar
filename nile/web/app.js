@@ -2046,9 +2046,10 @@ function closePunchAsk() {
   document.body.style.overflow = '';
   pcPending = null;
 }
-(function bindPunchConfirm() {
+function bindPunchConfirm() {
   const ov = $('punchConfirm');
-  if (!ov) return;
+  if (!ov || ov.dataset.bound === '1') return;
+  ov.dataset.bound = '1';
   $('pcYes').addEventListener('click', async () => {
     const p = pcPending;
     closePunchAsk();
@@ -2057,4 +2058,6 @@ function closePunchAsk() {
   $('pcNo').addEventListener('click', closePunchAsk);
   ov.addEventListener('click', (e) => { if (e.target === ov) closePunchAsk(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !ov.hidden) closePunchAsk(); });
-})();
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindPunchConfirm);
+else bindPunchConfirm();
