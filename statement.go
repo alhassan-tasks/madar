@@ -3,6 +3,7 @@ package main
 import (
 	"html/template"
 	"net/http"
+	"strings"
 	"time"
 )
 
@@ -57,7 +58,12 @@ func (a *app) handleStatement(w http.ResponseWriter, r *http.Request) {
 	if !validMonth(month) {
 		month = a.today()[:7]
 	}
-	st, err := a.store.StaffByID(r.URL.Query().Get("staff"))
+	id := strings.TrimSpace(r.URL.Query().Get("staff"))
+	if id == "" {
+		http.Error(w, "الموظف غير محدد", http.StatusBadRequest)
+		return
+	}
+	st, err := a.store.StaffByID(id)
 	if err != nil {
 		http.Error(w, "الموظف غير موجود", http.StatusNotFound)
 		return

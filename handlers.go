@@ -86,12 +86,13 @@ func validMonth(m string) bool {
 }
 
 // probeKey is the client address a public endpoint is rate limited on.
+// probeKey هو اللي بيتحسب عليه حد المحاولات: آخر عنوان في X-Forwarded-For،
+// لأنه اللي الـproxy اللي قدامنا كتبه. العناوين اللي على الشمال بيبعتها
+// الزائر نفسه، فأي حد يقدر يغيّرها كل طلب ومايتوقفش أبدًا.
 func probeKey(r *http.Request) string {
 	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		if i := strings.IndexByte(xff, ','); i > 0 {
-			return strings.TrimSpace(xff[:i])
-		}
-		return strings.TrimSpace(xff)
+		parts := strings.Split(xff, ",")
+		return strings.TrimSpace(parts[len(parts)-1])
 	}
 	if host, _, err := net.SplitHostPort(r.RemoteAddr); err == nil {
 		return host
@@ -591,6 +592,10 @@ func (a *app) handleManagerUpdate(w http.ResponseWriter, r *http.Request) {
 		hash = hashPassword(in.NewPassword)
 	}
 	if err := a.store.UpdateManager(me.ID, name, email, hash); err != nil {
+		if errors.Is(err, errConflict) {
+			fail(w, http.StatusConflict, "هذا البريد مستخدم في حساب تاني")
+			return
+		}
 		fail(w, http.StatusInternalServerError, "تعذّر حفظ التعديل")
 		return
 	}
@@ -644,11 +649,6 @@ func (a *app) currentEmployee(r *http.Request) (Staff, bool) {
 // handleEmpLogin signs one employee in with the name and password the manager
 // gave him. The session stays on his phone, so he types them once.
 func (a *app) handleEmpLogin(w http.ResponseWriter, r *http.Request) {
-	key := "emplogin:" + probeKey(r)
-	if !a.loginRL.allow(key) {
-		fail(w, http.StatusTooManyRequests, "محاولات دخول كثيرة، انتظر قليلًا ثم حاول مرة أخرى")
-		return
-	}
 	var in struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
@@ -657,6 +657,11 @@ func (a *app) handleEmpLogin(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	who := strings.TrimSpace(in.Username)
+	key := "emplogin:" + probeKey(r) + "|" + strings.ToLower(who)
+	if !a.loginRL.allow(key) {
+		fail(w, http.StatusTooManyRequests, "محاولات دخول كثيرة، انتظر قليلًا ثم حاول مرة أخرى")
+		return
+	}
 
 	// المدير بيدخل من نفس الخانة: لو كتب بريده بدل اسم دخول موظف، وده بريد
 	// المدير، نفتح جلسة مدير على طول ونوديه لوحة المدير.
@@ -756,7 +761,20 @@ func (a *app) handleCheck(w http.ResponseWriter, r *http.Request) {
 		outside = settings.Radius > 0 && dist > settings.Radius
 	}
 
-	rec, err := a.store.MarkRecord(staff, a.today(), kind, Mark{At: time.Now(), Lat: lat, Lon: lon, Acc: in.Acc}, outside, dist)
+	// الانصراف بعد منتصف الليل: لو فيه حضور مفتوح من إمبارح من غير انصراف،
+	// الانصراف ده يكمّله — وإلا كان اليوم الجديد هيتسجل بانصراف لوحده.
+	day := a.today()
+	if kind == "out" {
+		if prev, perr := a.store.RecordsDay(a.yesterday()); perr == nil {
+			for _, r0 := range prev {
+				if r0.StaffID == staff.ID && r0.In != nil && r0.Out == nil {
+					day = r0.Day
+					break
+				}
+			}
+		}
+	}
+	rec, err := a.store.MarkRecord(staff, day, kind, Mark{At: time.Now(), Lat: lat, Lon: lon, Acc: in.Acc}, outside, dist)
 	if errors.Is(err, errAlready) {
 		msg := "سجّلت حضورك اليوم بالفعل"
 		when := ""

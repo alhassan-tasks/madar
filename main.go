@@ -91,6 +91,12 @@ func envOr(k, def string) string {
 
 func (a *app) today() string { return time.Now().In(a.cairo).Format("2006-01-02") }
 
+// yesterday هو يوم أمس بتوقيت مصر، عشان انصراف بعد منتصف الليل يكمّل يوم
+// الحضور اللي فات بدل ما يفتح يوم جديد بانصراف لوحده.
+func (a *app) yesterday() string {
+	return time.Now().In(a.cairo).AddDate(0, 0, -1).Format("2006-01-02")
+}
+
 func main() {
 	addr := flag.String("addr", "", "listen address, e.g. :8080")
 	data := flag.String("data", "madar-data.json", "where the local file store keeps its data")
