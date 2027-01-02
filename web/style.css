@@ -34,7 +34,7 @@ h1,h2,h3,p{margin:0}
 button{font-family:inherit;cursor:pointer}
 [hidden]{display:none !important}
 
-.wrap{max-width:820px;margin:0 auto;padding:14px 14px 28px}
+.wrap{max-width:820px;margin:0 auto;padding:14px 14px calc(34px + env(safe-area-inset-bottom))}
 
 /* ---------- boot ---------- */
 .boot{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
@@ -326,7 +326,9 @@ button{font-family:inherit;cursor:pointer}
 }
 
 /* ---------- الشاشة السينمائية: كحلي + ذهبي، حركة خفيفة، بدون أي مكتبات ---------- */
-.cinema-stage{position:fixed;inset:0;display:grid;place-items:center;overflow:hidden;
+.cinema-stage{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
+  overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:calc(18px + env(safe-area-inset-top)) 14px calc(36px + env(safe-area-inset-bottom));
   background:#0a0f2a;color:#fff}
 #cinema{z-index:10000;animation:cinAway .9s ease 3.4s forwards}
 #cinemaBig{z-index:9000}
@@ -348,7 +350,7 @@ button{font-family:inherit;cursor:pointer}
     radial-gradient(1.3px 1.3px at 84% 66%,rgba(255,255,255,.4),transparent 60%),
     radial-gradient(1.5px 1.5px at 12% 82%,rgba(255,255,255,.35),transparent 60%);
   animation:cinTwinkle 5.5s ease-in-out infinite alternate}
-.cin-inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 24px;text-align:center}
+.cin-inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:16px;padding:0 8px;margin:auto 0;width:100%;text-align:center}
 .cin-ring{position:relative;width:min(56vw,240px);aspect-ratio:1;display:grid;place-items:center}
 .cin-ring::before,.cin-ring::after{content:"";position:absolute;inset:0;border-radius:50%}
 .cin-ring::before{border:1.5px solid rgba(245,179,1,.22)}
@@ -429,7 +431,7 @@ body.auth-view .bar{background:linear-gradient(180deg,#0B3D33 0%,#0A3A30 100%);
 /* الخلفية الغامقة على الشاشة نفسها (مش على البودي) عشان الصفحة تفضل غامقة
    في أي وضع — فاتح أو غامق — حتى لو الجافاسكربت لسه محمّلش. */
 #screen-checkin{max-width:none;width:100%;min-height:calc(100vh - 71px);
-  padding:20px 14px 10px;
+  padding:20px 14px calc(36px + env(safe-area-inset-bottom));
   background:
     radial-gradient(820px 460px at 50% -10%, #4a3323 0%, rgba(74,51,35,0) 62%),
     radial-gradient(620px 420px at 100% 104%, rgba(245,179,1,.10), transparent 66%),
