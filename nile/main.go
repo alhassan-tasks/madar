@@ -150,17 +150,11 @@ func main() {
 
 	// تحميل التطبيق: ملف مباشر من نفس السيرفر، بنوع أندرويد واسم ملف واضح،
 	// عشان يفتح تنزيل مش صفحة.
-	mux.HandleFunc("GET /madar.apk", func(w http.ResponseWriter, r *http.Request) {
-		serveAPK(w, sub, "madar.apk")
+	mux.HandleFunc("GET /nile.apk", func(w http.ResponseWriter, r *http.Request) {
+		serveAPK(w, sub, "nile.apk")
 	})
-	mux.HandleFunc("GET /madar-1.2.apk", func(w http.ResponseWriter, r *http.Request) {
-		serveAPK(w, sub, "madar-1.2.apk")
-	})
-	mux.HandleFunc("GET /madar-1.3.apk", func(w http.ResponseWriter, r *http.Request) {
-		serveAPK(w, sub, "madar-1.3.apk")
-	})
-	mux.HandleFunc("GET /madar-1.4.apk", func(w http.ResponseWriter, r *http.Request) {
-		serveAPK(w, sub, "madar-1.4.apk")
+	mux.HandleFunc("GET /nile-1.5.apk", func(w http.ResponseWriter, r *http.Request) {
+		serveAPK(w, sub, "nile-1.5.apk")
 	})
 
 	mux.HandleFunc("GET /api/state", a.handleState)
