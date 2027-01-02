@@ -797,3 +797,51 @@ body:has(#empPunchCard:not([hidden])) #screen-checkin .foot-note{
   box-shadow:0 14px 26px -14px rgba(246,196,83,.85),inset 0 1px 0 rgba(255,255,255,.6)}
 .mgr-del{margin-inline-start:auto}
 .mgr-acts{display:flex;align-items:center;gap:4px;margin-inline-start:auto;flex-wrap:wrap}
+
+/* ================= تفاصيل الموظف (كارت شاشة العرض) ================= */
+.cin-card{cursor:pointer;position:relative;transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease}
+.cin-card:active{transform:scale(.965)}
+.cin-card:focus-visible{outline:2px solid #f5b301;outline-offset:3px}
+.cin-card:hover{box-shadow:0 0 0 1px rgba(245,179,1,.5),0 14px 30px -18px rgba(0,0,0,.9)}
+.cin-card .more{font-size:10.5px;font-weight:800;color:rgba(245,179,1,.92);margin-top:2px;letter-spacing:.2px}
+#empDetailOv{position:fixed;inset:0;z-index:12000;display:flex;align-items:flex-end;justify-content:center;
+  background:rgba(4,8,24,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#empDetailOv[hidden]{display:none !important}
+.dt-sheet{width:100%;max-width:560px;max-height:92vh;overflow-y:auto;-webkit-overflow-scrolling:touch;
+  background:linear-gradient(180deg,#101a3f 0%,#0a1029 100%);border:1px solid rgba(245,179,1,.35);
+  border-radius:22px 22px 0 0;padding:18px 16px calc(26px + env(safe-area-inset-bottom));
+  color:#eef1ff;position:relative;animation:dtUp .28s cubic-bezier(.2,.9,.25,1) both}
+@keyframes dtUp{from{transform:translateY(18px);opacity:.6}to{transform:none;opacity:1}}
+.dt-x{position:absolute;top:10px;inset-inline-start:12px;width:34px;height:34px;border-radius:12px;
+  border:1px solid rgba(245,179,1,.4);background:rgba(10,15,42,.6);color:#f5b301;font-size:15px;font-weight:800;line-height:1}
+.dt-head{display:flex;align-items:center;gap:12px;margin:6px 0 14px}
+.dt-ava{width:52px;height:52px;flex:0 0 52px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:900;
+  color:#04241a;background:linear-gradient(180deg,#8df3c4,#12a86e)}
+.dt-name{display:block;font-size:19px;font-weight:900}
+.dt-sub{display:block;font-size:12.5px;color:#9fb0d8;margin-top:2px}
+.dt-badge{margin-inline-start:auto;font-size:12px;font-weight:800;padding:5px 12px;border-radius:20px;white-space:nowrap}
+.dt-badge.in{background:rgba(18,168,110,.22);color:#6ff0bb}
+.dt-badge.out{background:rgba(18,168,110,.18);color:#7fe3bf}
+.dt-badge.absent{background:rgba(224,68,45,.22);color:#ffab9c}
+.dt-badge.off{background:rgba(245,179,1,.18);color:#ffd873}
+.dt-card{background:rgba(255,255,255,.045);border:1px solid rgba(245,179,1,.2);border-radius:16px;padding:12px 14px;margin-bottom:12px}
+.dt-card h3{margin:0 0 8px;font-size:13.5px;font-weight:800;color:#f5b301;letter-spacing:.2px}
+.dt-row{display:flex;align-items:flex-start;gap:10px;padding:7px 0;border-bottom:1px dashed rgba(255,255,255,.09);font-size:14px}
+.dt-row:last-child{border-bottom:0}
+.dt-l{color:#a8b6d8;font-weight:700;min-width:92px}
+.dt-v{flex:1;text-align:start;min-width:0}
+.dt-time{font-size:17px;font-weight:900;color:#fff;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.dt-loc{font-size:13px;line-height:1.95;color:#dfe6ff;font-variant-numeric:tabular-nums}
+.dt-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.dt-stats b{display:block;font-size:19px;font-weight:900;color:#fff}
+.dt-stats span{font-size:11.5px;color:#9fb0d8;font-weight:700}
+.dt-days{display:flex;flex-direction:column;gap:6px;max-height:300px;overflow-y:auto}
+.dt-day{display:flex;align-items:center;gap:8px;font-size:12.6px;padding:7px 10px;border-radius:11px;
+  background:rgba(255,255,255,.04);border-inline-start:3px solid #8b93ad}
+.dt-day.in{border-inline-start-color:#12a86e}
+.dt-day.out{border-inline-start-color:#0f8f5d}
+.dt-day.absent{border-inline-start-color:#e0442d}
+.dt-day.off{border-inline-start-color:#f5b301}
+.dt-d{flex:1;font-weight:700;color:#dbe3ff}
+.dt-t{font-variant-numeric:tabular-nums;color:#a8b6d8}
+.dt-s{font-weight:800;font-size:11.5px;color:#cfd8f5;white-space:nowrap}

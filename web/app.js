@@ -1824,11 +1824,12 @@ function cinemaCards() {
     } else if (friday) { cls = 'off'; st = 'إجازة'; }
     const initial = (s.name || '?').trim().charAt(0);
     const shift = s.workStart && s.workEnd ? `${s.workStart} – ${s.workEnd}` : '';
-    return `<div class="cin-card ${cls}" style="animation-delay:${0.25 + i * 0.09}s">
+    return `<div class="cin-card ${cls}" role="button" tabindex="0" data-sid="${esc(s.id)}" aria-label="تفاصيل ${esc(s.name)}" style="animation-delay:${0.25 + i * 0.09}s">
       <div class="av">${esc(initial)}</div>
       <div class="nm">${esc(s.name)}</div>
       <div class="sh">${esc(shift)}</div>
       <div class="st">${st}${t ? ' · ' + t : ''}</div>
+      <span class="more">التفاصيل ›</span>
     </div>`;
   }).join('');
   const tot = document.getElementById('cinTotal2');
@@ -1908,3 +1909,115 @@ async function boot() {
     setTimeout(() => location.reload(), 6000);
   }
 }
+
+/* ===== تفاصيل الموظف: الضغط على الكارت في شاشة العرض يفتح كل حاجة عنه ===== */
+function cairoSec(iso) {
+  if (!iso) return '';
+  return new Date(iso).toLocaleTimeString('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function weekdayOfDay(day) {
+  const [y, m, d] = day.split('-').map(Number);
+  return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+}
+function dayStatusOf(s, rec, day) {
+  if (rec && rec.in) {
+    const late = !!(s.workStart && cairoTime(rec.in.at) > s.workStart);
+    if (rec.out) return { cls: 'out', label: late ? 'انصرف · متأخر' : 'انصرف' };
+    return { cls: 'in', label: late ? 'حاضر · متأخر' : 'حاضر' };
+  }
+  if (weekdayOfDay(day) === 'الجمعة') return { cls: 'off', label: 'إجازة' };
+  return { cls: 'absent', label: 'غائب' };
+}
+function monthDaysOf(s) {
+  const monthStart = MONTH + '-01';
+  let from = monthStart;
+  if (s.createdAt) {
+    const c = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date(s.createdAt));
+    if (c > from) from = c;
+  }
+  const byDay = {};
+  (S.monthRecords || []).forEach((r) => { if (r.staffId === s.id) byDay[r.day] = r; });
+  const out = [];
+  let t = new Date(from + 'T00:00:00Z').getTime();
+  const last = new Date(S.today + 'T00:00:00Z').getTime();
+  while (t <= last) {
+    const ds = new Date(t).toISOString().slice(0, 10);
+    out.push({ day: ds, rec: byDay[ds] || null });
+    t += 86400000;
+  }
+  return out;
+}
+function openEmpDetail(id) {
+  if (!S) return;
+  const s = (S.staff || []).find((x) => x.id === id);
+  if (!s) return;
+  const rec = (S.dayRecords || []).find((r) => r.staffId === id) || null;
+  const days = monthDaysOf(s);
+  const attended = days.filter((d) => d.rec && d.rec.in);
+  const lateDays = attended.filter((d) => s.workStart && cairoTime(d.rec.in.at) > s.workStart).length;
+  const totalMin = (S.monthRecords || []).filter((r) => r.staffId === id)
+    .reduce((sum, r) => sum + hoursMinutes(r.in && r.in.at, r.out && r.out.at), 0);
+  const st = dayStatusOf(s, rec, S.day);
+  const mark = rec ? (rec.in || rec.out) : null;
+  const dist = (rec && typeof rec.dist === 'number' && rec.dist >= 0) ? Math.round(rec.dist) + ' م' : '';
+  const shift = (s.workStart && s.workEnd) ? s.workStart + ' – ' + s.workEnd : 'غير محدد';
+  const row = (label, val) => '<div class="dt-row"><span class="dt-l">' + label + '</span><span class="dt-v">' + val + '</span></div>';
+  const dash = '<span class="muted-cell">—</span>';
+  const loc = mark
+    ? '<span class="dt-loc">' + mark.lat.toFixed(5) + ', ' + mark.lon.toFixed(5) +
+      '<br>' + (rec.outside ? '<span class="tag out">خارج النطاق</span>' : '<span class="tag inside">داخل النطاق</span>') +
+      (dist ? ' · يبعد ' + dist : '') +
+      ' <a class="map" href="https://www.google.com/maps?q=' + mark.lat + ',' + mark.lon + '" target="_blank" rel="noopener">افتح الخريطة</a></span>'
+    : dash;
+  const html = ''
+    + '<div class="dt-head" style="--sc:' + staffColorOf(s) + '">'
+    +   '<span class="dt-ava">' + esc(staffInitial(s.name)) + '</span>'
+    +   '<div><b class="dt-name">' + esc(s.name) + '</b>'
+    +     '<span class="dt-sub">' + esc(s.username || '') + ' · ' + esc(shift) + '</span></div>'
+    +   '<span class="dt-badge ' + st.cls + '">' + st.label + '</span>'
+    + '</div>'
+    + '<div class="dt-card"><h3>يوم ' + esc(fmtDay(S.day)) + '</h3>'
+    +   row('الحضور', (rec && rec.in) ? '<b class="dt-time">' + cairoSec(rec.in.at) + '</b>' : '<span class="muted-cell">لم يسجّل حضور</span>')
+    +   row('الانصراف', (rec && rec.out) ? '<b class="dt-time">' + cairoSec(rec.out.at) + '</b>'
+          : ((rec && rec.in) ? '<span class="muted-cell">لسه ما سجّلش انصراف</span>' : dash))
+    +   row('ساعات العمل', (rec && rec.in && rec.out) ? '<b>' + hoursText(rec.in.at, rec.out.at) + '</b>' : dash)
+    +   row('المكان', loc)
+    + '</div>'
+    + '<div class="dt-card"><h3>ملخّص الشهر</h3><div class="dt-stats">'
+    +   '<div><b>' + attended.length + '</b><span>أيام حضور</span></div>'
+    +   '<div><b>' + lateDays + '</b><span>أيام تأخير</span></div>'
+    +   '<div><b>' + (totalMin ? Math.floor(totalMin / 60) + ' س ' + pad(totalMin % 60) + ' د' : '—') + '</b><span>إجمالي الساعات</span></div>'
+    + '</div></div>'
+    + '<div class="dt-card"><h3>سجل الشهر</h3><div class="dt-days">'
+    +   days.map((d) => {
+          const ds = dayStatusOf(s, d.rec, d.day);
+          const t1 = (d.rec && d.rec.in) ? cairoTime(d.rec.in.at) : '';
+          const t2 = (d.rec && d.rec.out) ? cairoTime(d.rec.out.at) : '';
+          const times = t1 ? (t1 + (t2 ? ' · ' + t2 : '')) : '—';
+          return '<div class="dt-day ' + ds.cls + '"><span class="dt-d">' + esc(shortDay(d.day)) + '</span>'
+            + '<span class="dt-t">' + times + '</span><span class="dt-s">' + ds.label + '</span></div>';
+        }).join('')
+    + '</div></div>';
+  $('empDetailBody').innerHTML = html;
+  $('empDetailOv').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeEmpDetail() {
+  const ov = $('empDetailOv');
+  if (ov) ov.hidden = true;
+  document.body.style.overflow = '';
+}
+document.addEventListener('click', function (e) {
+  const t = e.target;
+  if (!t || !t.closest) return;
+  const card = t.closest('#cinCards .cin-card');
+  if (card && card.dataset.sid) { openEmpDetail(card.dataset.sid); return; }
+  if (t.id === 'empDetailClose' || t.id === 'empDetailOv') closeEmpDetail();
+});
+document.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape') closeEmpDetail();
+  if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.classList && e.target.classList.contains('cin-card')) {
+    e.preventDefault();
+    if (e.target.dataset.sid) openEmpDetail(e.target.dataset.sid);
+  }
+});
