@@ -194,7 +194,7 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 		Day:        day,
 		Month:      month,
 		IsManager:  signedIn,
-		IsEmployee: isEmployee && !signedIn,
+		IsEmployee: isEmployee,
 		NeedsSetup: n == 0,
 	}
 
