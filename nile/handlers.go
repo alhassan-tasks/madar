@@ -157,9 +157,6 @@ type stateOut struct {
 	NeedsSetup bool   `json:"needsSetup"`
 	Me         any    `json:"me"`
 	MyToday    any    `json:"myToday"`
-	// MyStaffID is the manager's own employee row, so the manager can punch
-	// in from the same screen the employees use.
-	MyStaffID string `json:"myStaffId,omitempty"`
 	Counts     any    `json:"counts,omitempty"`
 	Staff      any    `json:"staff,omitempty"`
 	DayRecords any    `json:"dayRecords,omitempty"`
@@ -227,18 +224,6 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 
 	if signedIn {
 		out.Me = map[string]any{"id": me.ID, "name": me.Name, "email": me.Email, "role": me.Role}
-		// المدير بيسجّل حضوره بنفسه كمان: بنجيب سجله هو (أو نعمله أول مرة).
-		if st, ok := a.managerStaff(me); ok {
-			out.MyStaffID = st.ID
-			if records, err := a.store.RecordsDay(a.today()); err == nil {
-				for _, rec := range records {
-					if rec.StaffID == st.ID {
-						out.MyToday = rec
-						break
-					}
-				}
-			}
-		}
 		if me.Role == "owner" {
 			if list, err := a.store.ListManagers(); err == nil {
 				rows := make([]map[string]any, 0, len(list))
@@ -717,12 +702,6 @@ func (a *app) handleCheck(w http.ResponseWriter, r *http.Request) {
 	}
 	staff, ok := a.currentEmployee(r)
 	if !ok {
-		// المدير له نفس الشاشة: لو مسجّل دخول كمدير بنسجّل باسمه هو.
-		if mgr, signed := a.currentManager(r); signed {
-			staff, ok = a.managerStaff(mgr)
-		}
-	}
-	if !ok {
 		fail(w, http.StatusUnauthorized, "لازم تدخل باسمك وكلمة المرور الأول")
 		return
 	}
@@ -1165,19 +1144,3 @@ func (a *app) renewSessions(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// managerStaff بترجّع سجل الموظف الخاص بالمدير نفسه (عشان يقدر يسجّل حضوره)،
-// وبتعمله أول مرة لو مش موجود.
-func (a *app) managerStaff(m Manager) (Staff, bool) {
-	u := strings.ToLower(strings.TrimSpace(m.Email))
-	if u == "" {
-		return Staff{}, false
-	}
-	if st, err := a.store.StaffByUsername(u); err == nil {
-		return st, true
-	}
-	st := Staff{ID: newID(), Name: m.Name, Username: u, Active: true, Self: true, CreatedAt: time.Now()}
-	if _, err := a.store.CreateStaff(st); err != nil {
-		return Staff{}, false
-	}
-	return st, true
-}

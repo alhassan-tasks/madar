@@ -216,7 +216,8 @@ function showScreen(which) {
   $('screen-checkin').hidden = admin;
   $('screen-admin').hidden = !admin;
   $('btnAdmin').hidden = admin || !(S && S.isManager);
-  $('btnBack').hidden = !admin;
+  const backBtn = $('btnBack');
+  if (backBtn) backBtn.hidden = true;
   document.body.classList.toggle('auth-view', !admin);
   $('barSub').textContent = admin ? 'لوحة المدير: الحضور والغياب والمكان' : 'سجِّل حضورك وانصرافك من هاتفك';
   if (admin) renderAdmin();
@@ -227,8 +228,8 @@ function showScreen(which) {
 /* الموظف بيدخل باسم الدخول وكلمة المرور اللي المدير اداهم له، والجلسة بتفضل
    مفتوحة على موبايله. بعد كده شاشتين بس: حضور وانصراف. */
 function renderEmployee() {
-  // الموظف بيدخل بحسابه، والمدير بيسجّل حضوره من نفس الشاشة من غير ما يدخل تاني.
-  const signedIn = !!(S && (S.isEmployee || S.isManager));
+  // شاشة الحضور للموظفين بس. المالك/المدير مالهوش تسجيل حضور.
+  const signedIn = !!(S && S.isEmployee);
   $('empLoginCard').hidden = signedIn;
   $('empPunchCard').hidden = !signedIn;
   if (!signedIn) return;
@@ -862,7 +863,8 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (S && S.needsSetup) openSetup();
     else openLogin();
   });
-  $('btnBack').addEventListener('click', () => showScreen('checkin'));
+  const backBtn = $('btnBack');
+  if (backBtn) backBtn.addEventListener('click', () => showScreen('checkin'));
 
   if ($('office3dToggle')) $('office3dToggle').addEventListener('click', () => {
     if (O3 || o3busy) { try { localStorage.setItem('madar_office_3d', '0'); } catch (e) {} o3forced2d = true; office3dStop(); officeUse2d('off'); }
