@@ -101,7 +101,7 @@ func pbkdf2SHA256(password, salt []byte, iter, keyLen int) []byte {
 
 /* ----------------------------- sessions ----------------------------- */
 
-const sessionCookie = "madar_session"
+const sessionCookie = "nile_session"
 
 const sessionTTL = 60 * 24 * time.Hour
 

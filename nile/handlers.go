@@ -605,7 +605,7 @@ func (a *app) handleManagerUpdate(w http.ResponseWriter, r *http.Request) {
 // instead of a second copy of the same person.
 /* ------------------------------ employee sign-in ------------------------------ */
 
-const empCookie = "madar_emp"
+const empCookie = "nile_emp"
 
 // هيدرز التطبيق: نفس توكن الكوكي، بيتقرا لو الكوكي مش موجود.
 const (
