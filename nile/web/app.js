@@ -763,6 +763,24 @@ async function saveMgrPass() {
   }
 }
 
+
+/* قائمة الشهور بالعربي — منتقي الشهر الافتراضي في المتصفح بيكتب أسماء
+   الشهور بالإنجليزي، وده مش مكانه في واجهة عربية. */
+function fillMonthPickers() {
+  const now = new Date();
+  const opts = [];
+  for (let i = 0; i < 18; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const v = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+    opts.push('<option value="' + v + '">' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '</option>');
+  }
+  const html = opts.join('');
+  ['monthPick', 'payrollPick'].forEach(function (id) {
+    const el = $(id);
+    if (el) el.innerHTML = html;
+  });
+}
+
 function renderAdmin() {
   if (!S || !S.isManager) return;
   document.querySelectorAll('.subtab').forEach((b) => b.classList.toggle('is-on', b.dataset.view === AVIEW));
@@ -972,6 +990,7 @@ function initInstall() {
 
 /* ------------------------------ wiring ------------------------------ */
 document.addEventListener('DOMContentLoaded', () => {
+  fillMonthPickers();
   cinemaInit();
   $('btnIn').addEventListener('click', (e) => askPunch('in', e.currentTarget));
   $('btnOut').addEventListener('click', (e) => askPunch('out', e.currentTarget));
