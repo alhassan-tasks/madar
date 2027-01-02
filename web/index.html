@@ -300,6 +300,22 @@
     <div class="card">
       <h2 class="card-title">موقع الشركة</h2>
       <p class="hint">يُقاس كل تسجيل على هذا الموقع. ومن يسجّل من خارج النطاق يُحفظ تسجيله ويُعلَّم «خارج النطاق»، ولا يُرفض.</p>
+      <div class="fence-card" id="fenceCard">
+        <div class="fence-head">
+          <span class="fence-badge" id="fenceBadge">غير محدد</span>
+          <b class="fence-title">موقع الشركة الحالي</b>
+        </div>
+        <div class="fence-grid">
+          <div class="fg"><span class="fg-l">الإحداثيات</span><b class="fg-v" id="fenceCoords" dir="ltr">—</b></div>
+          <div class="fg"><span class="fg-l">النطاق المسموح</span><b class="fg-v" id="fenceRadius">—</b></div>
+        </div>
+        <p class="fence-warn" id="fenceWarn">موقع الشركة غير محدد — كل التسجيلات تُحفظ الآن دون علامة «خارج النطاق». حدده بضغطة على الخريطة أو بزرار «استخدم موقعي الحالي».</p>
+        <div class="fence-map" id="fenceMap" aria-label="خريطة تحديد موقع الشركة"></div>
+        <p class="fence-tip" id="fenceTip">اضغط على الخريطة عند مكان المكتب لتحديد الإحداثيات، أو استخدم موقعك الحالي وأنت واقف في المكتب.</p>
+        <div class="fence-actions">
+            <a class="btn ghost" id="fenceMapLink" href="https://www.google.com/maps" target="_blank" rel="noopener">افتح الخريطة</a>
+        </div>
+      </div>
       <div class="field">
         <label for="wLat">خط العرض (Latitude)</label>
         <input id="wLat" dir="ltr" inputmode="decimal" placeholder="26.123456">

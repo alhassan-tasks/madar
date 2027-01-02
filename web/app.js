@@ -560,6 +560,104 @@ function renderPlace() {
     $('settingsState').className = 'hint warn';
     if (!$('wRadius').value) $('wRadius').value = '150';
   }
+  // بطاقة الحالة: إحداثيات ونطاق ووسم واضح، وتحذير لو مش محدد.
+  if ($('fenceCard')) {
+    const rad = Math.round((s.set ? s.radius : (parseFloat($('wRadius').value) || 150)) || 150);
+    $('fenceRadius').textContent = rad + ' متر';
+    if (s.set) {
+      $('fenceCoords').textContent = Number(s.lat).toFixed(5) + ' , ' + Number(s.lon).toFixed(5);
+      $('fenceBadge').textContent = 'محدد ومحفوظ';
+      $('fenceBadge').className = 'fence-badge ok';
+      $('fenceWarn').hidden = true;
+      $('fenceTip').textContent = 'كل تسجيل يُقاس على هذا الموقع داخل نطاق ' + rad + ' متر.';
+      const link = $('fenceMapLink');
+      if (link) link.href = 'https://www.google.com/maps?q=' + Number(s.lat).toFixed(6) + ',' + Number(s.lon).toFixed(6);
+    } else {
+      $('fenceCoords').textContent = '—';
+      $('fenceBadge').textContent = 'غير محدد';
+      $('fenceBadge').className = 'fence-badge';
+      $('fenceWarn').hidden = false;
+    }
+    fenceMapInit().then(fenceSyncMap);
+  }
+}
+
+/* ------------------------------ خريطة موقع الشركة ------------------------------ */
+/* الخريطة اختيارية: لو مكتبة الخريطة ما نزلتش، الحقول وزرار «استخدم موقعي
+   الحالي» بيفضلوا شغالين عادي. */
+let FENCE_MAP = null, FENCE_MARK = null, FENCE_CIRCLE = null;
+function fenceLib() {
+  return new Promise((resolve, reject) => {
+    if (window.L) return resolve(window.L);
+    const css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    document.head.appendChild(css);
+    const sc = document.createElement('script');
+    sc.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    sc.onload = () => (window.L ? resolve(window.L) : reject(new Error('no map')));
+    sc.onerror = () => reject(new Error('no map'));
+    document.head.appendChild(sc);
+  });
+}
+function fencePaint(lat, lon, saved) {
+  const r = parseFloat($('wRadius').value) || 150;
+  $('fenceCoords').textContent = Number(lat).toFixed(5) + ' , ' + Number(lon).toFixed(5);
+  $('fenceRadius').textContent = Math.round(r) + ' متر';
+  const badge = $('fenceBadge');
+  if (saved) {
+    badge.textContent = 'محدد ومحفوظ';
+    badge.className = 'fence-badge ok';
+    $('fenceWarn').hidden = true;
+    $('fenceTip').textContent = 'كل تسجيل يُقاس على هذا الموقع داخل نطاق ' + Math.round(r) + ' متر.';
+  } else {
+    badge.textContent = 'جاهز للحفظ';
+    badge.className = 'fence-badge ok';
+    $('fenceWarn').hidden = true;
+    $('fenceTip').textContent = 'تم تحديد الموقع — اضغط «حفظ موقع الشركة» لاعتماده.';
+  }
+  const link = $('fenceMapLink');
+  if (link) link.href = 'https://www.google.com/maps?q=' + Number(lat).toFixed(6) + ',' + Number(lon).toFixed(6);
+}
+function fenceFields(lat, lon) {
+  $('wLat').value = Number(lat).toFixed(6);
+  $('wLon').value = Number(lon).toFixed(6);
+  fencePaint(lat, lon, false);
+}
+async function fenceMapInit() {
+  if (FENCE_MAP || !$('fenceMap')) return;
+  try {
+    const L = await fenceLib();
+    const s = S.settings || {};
+    const lat = isFinite(parseFloat($('wLat').value)) ? parseFloat($('wLat').value) : (s.set ? s.lat : 26.0077);
+    const lon = isFinite(parseFloat($('wLon').value)) ? parseFloat($('wLon').value) : (s.set ? s.lon : 32.3174);
+    const rad = parseFloat($('wRadius').value) || 150;
+    FENCE_MAP = L.map('fenceMap', { zoomControl: true, attributionControl: false }).setView([lat, lon], s.set ? 16 : 11);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(FENCE_MAP);
+    if (s.set) {
+      FENCE_MARK = L.marker([lat, lon]).addTo(FENCE_MAP);
+      FENCE_CIRCLE = L.circle([lat, lon], { radius: rad, color: '#0a3a2c', weight: 1, fillOpacity: .12 }).addTo(FENCE_MAP);
+    }
+    FENCE_MAP.on('click', (e) => {
+      const la = e.latlng.lat, lo = e.latlng.lng;
+      if (!FENCE_MARK) FENCE_MARK = L.marker([la, lo]).addTo(FENCE_MAP);
+      else FENCE_MARK.setLatLng([la, lo]);
+      if (!FENCE_CIRCLE) FENCE_CIRCLE = L.circle([la, lo], { radius: parseFloat($('wRadius').value) || 150, color: '#0a3a2c', weight: 1, fillOpacity: .12 }).addTo(FENCE_MAP);
+      else FENCE_CIRCLE.setLatLng([la, lo]);
+      fenceFields(la, lo);
+    });
+  } catch (e) { /* بدون خريطة: الحقول شغالة */ }
+}
+function fenceSyncMap() {
+  if (!FENCE_MAP || !window.L) return;
+  const lat = parseFloat($('wLat').value), lon = parseFloat($('wLon').value);
+  if (!isFinite(lat) || !isFinite(lon)) return;
+  const rad = parseFloat($('wRadius').value) || 150;
+  if (!FENCE_MARK) FENCE_MARK = window.L.marker([lat, lon]).addTo(FENCE_MAP);
+  else FENCE_MARK.setLatLng([lat, lon]);
+  if (!FENCE_CIRCLE) FENCE_CIRCLE = window.L.circle([lat, lon], { radius: rad, color: '#0a3a2c', weight: 1, fillOpacity: .12 }).addTo(FENCE_MAP);
+  else { FENCE_CIRCLE.setLatLng([lat, lon]); FENCE_CIRCLE.setRadius(rad); }
+  FENCE_MAP.setView([lat, lon], FENCE_MAP.getZoom() < 13 ? 16 : FENCE_MAP.getZoom());
 }
 
 function renderAccount() {
@@ -1024,6 +1122,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   $('btnGoFence').addEventListener('click', () => { AVIEW = 'place'; renderAdmin(); });
 
+  if ($('wRadius')) $('wRadius').addEventListener('input', () => {
+    const r = parseFloat($('wRadius').value) || 150;
+    if ($('fenceRadius')) $('fenceRadius').textContent = Math.round(r) + ' متر';
+    if (FENCE_CIRCLE) FENCE_CIRCLE.setRadius(r);
+  });
   $('btnUseHere').addEventListener('click', async (e) => {
     const btn = e.currentTarget;
     btn.disabled = true;
@@ -1031,6 +1134,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const c = await getPosition();
       $('wLat').value = c.latitude.toFixed(6);
       $('wLon').value = c.longitude.toFixed(6);
+      if ($('fenceCoords')) fencePaint(c.latitude, c.longitude, false);
+      fenceSyncMap();
       if (!$('wRadius').value) $('wRadius').value = '150';
       toast('تم قراءة موقعك، اضغط «حفظ موقع الشركة»');
     } catch (er) {
