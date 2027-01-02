@@ -429,7 +429,7 @@ function renderTodayAdmin() {
       : (r.out ? '<span class="st-tag out">انصرف</span>'
       : (late ? '<span class="st-tag late">حاضر متأخر</span>' : '<span class="st-tag in">حاضر</span>'));
     return `<tr style="--sc:${staffColorOf(s)};animation-delay:${si * 45}ms">
-      <td data-label="الموظف"><span class="sc-ava">${esc(staffInitial(s.name))}</span><span class="sc-main"><b class="nm">${esc(s.name)}</b>${s.active ? '' : ' <span class="off">(موقوف)</span>'}${stTag}${lateTag}${sub ? `<span class="sub">${sub}</span>` : ''}</span></td>
+      <td data-label="الموظف"><span class="sc-ava">${esc(staffInitial(s.name))}</span><span class="sc-main"><b class="nm">${esc(s.name)}</b>${s.active ? '' : ' <span class="off">(موقوف)</span>'}${stTag}${sub ? `<span class="sub">${sub}</span>` : ''}</span></td>
       <td class="num" data-label="حضور">${inT || '<span class="muted-cell">—</span>'}</td>
       <td class="num" data-label="انصراف">${outT || '<span class="muted-cell">—</span>'}</td>
       <td data-label="المكان">${placeCell(r)}</td>
