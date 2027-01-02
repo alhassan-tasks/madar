@@ -162,6 +162,9 @@ func main() {
 	mux.HandleFunc("GET /nile-1.7.apk", func(w http.ResponseWriter, r *http.Request) {
 		serveAPK(w, sub, "nile-1.7.apk")
 	})
+	mux.HandleFunc("GET /nile-1.8.apk", func(w http.ResponseWriter, r *http.Request) {
+		serveAPK(w, sub, "nile-1.8.apk")
+	})
 
 	mux.HandleFunc("GET /api/state", a.handleState)
 	mux.HandleFunc("POST /api/setup", a.handleSetup)
