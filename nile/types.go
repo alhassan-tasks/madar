@@ -36,6 +36,9 @@ type Staff struct {
 	HasPassword bool   `json:"hasPassword"`
 	// WorkStart/WorkEnd are the shift the manager set for this employee
 	// ("09:00" → "16:00"). Salary is the monthly pay in EGP.
+	// Self is true for the row that holds the owner's own punches. It is
+	// never listed as an employee, never counted, and never in a report.
+	Self bool `json:"self,omitempty"`
 	WorkStart string `json:"workStart"`
 	WorkEnd   string `json:"workEnd"`
 	Salary    int    `json:"salary"`
@@ -119,6 +122,7 @@ type Store interface {
 	SetStaffPay(id, workStart, workEnd string, salary int) error
 	SetStaffPassword(id, hash string) error
 	StaffByUsername(username string) (Staff, error)
+	SelfStaffIDs() ([]string, error)
 	DeleteStaff(id string) error
 
 	CreateEmpSession(x EmpSession) error

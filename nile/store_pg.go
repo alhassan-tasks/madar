@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS madar.staff (
 );
 ALTER TABLE madar.staff ADD COLUMN IF NOT EXISTS username TEXT NOT NULL DEFAULT '';
 ALTER TABLE madar.staff ADD COLUMN IF NOT EXISTS pass_hash TEXT NOT NULL DEFAULT '';
+ALTER TABLE madar.staff ADD COLUMN IF NOT EXISTS self BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE madar.staff DROP COLUMN IF EXISTS code_digest;
 CREATE UNIQUE INDEX IF NOT EXISTS madar_staff_username ON madar.staff (lower(username)) WHERE username <> '';
 CREATE TABLE IF NOT EXISTS madar.emp_sessions (
@@ -218,13 +219,14 @@ func (s *pgStore) PruneSessions(now time.Time) error {
 func scanStaff(sc interface{ Scan(...any) error }) (Staff, error) {
 	var st Staff
 	err := sc.Scan(&st.ID, &st.Name, &st.Phone, &st.Username, &st.Active, &st.CreatedAt, &st.PassHash,
-		&st.WorkStart, &st.WorkEnd, &st.Salary)
+		&st.WorkStart, &st.WorkEnd, &st.Salary, &st.Self)
 	st.HasPassword = st.PassHash != ""
 	return st, err
 }
 
 func (s *pgStore) ListStaff() ([]Staff, error) {
-	rows, err := s.db.Query(`SELECT id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary FROM madar.staff ORDER BY created_at`)
+	// صف المالك (self) مش موظف: ما يظهرش في القايمة ولا في العدّاد ولا في التقارير.
+	rows, err := s.db.Query(`SELECT id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary, self FROM madar.staff WHERE NOT self ORDER BY created_at`)
 	if err != nil {
 		return nil, err
 	}
@@ -241,7 +243,7 @@ func (s *pgStore) ListStaff() ([]Staff, error) {
 }
 
 func (s *pgStore) StaffByID(id string) (Staff, error) {
-	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary FROM madar.staff WHERE id = $1`, id))
+	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary, self FROM madar.staff WHERE id = $1`, id))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Staff{}, errNotFound
 	}
@@ -249,8 +251,8 @@ func (s *pgStore) StaffByID(id string) (Staff, error) {
 }
 
 func (s *pgStore) CreateStaff(st Staff) (Staff, error) {
-	_, err := s.db.Exec(`INSERT INTO madar.staff (id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-		st.ID, st.Name, st.Phone, st.Username, st.Active, st.CreatedAt, st.PassHash, st.WorkStart, st.WorkEnd, st.Salary)
+	_, err := s.db.Exec(`INSERT INTO madar.staff (id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary, self) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+		st.ID, st.Name, st.Phone, st.Username, st.Active, st.CreatedAt, st.PassHash, st.WorkStart, st.WorkEnd, st.Salary, st.Self)
 	return st, err
 }
 
@@ -293,7 +295,7 @@ func (s *pgStore) StaffByUsername(username string) (Staff, error) {
 	if strings.TrimSpace(username) == "" {
 		return Staff{}, errNotFound
 	}
-	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary FROM madar.staff WHERE lower(username) = lower($1)`, strings.TrimSpace(username)))
+	st, err := scanStaff(s.db.QueryRow(`SELECT id, name, phone, username, active, created_at, pass_hash, work_start, work_end, salary, self FROM madar.staff WHERE lower(username) = lower($1)`, strings.TrimSpace(username)))
 	if errors.Is(err, sql.ErrNoRows) {
 		return Staff{}, errNotFound
 	}
@@ -309,7 +311,7 @@ func (s *pgStore) CreateEmpSession(x EmpSession) error {
 func (s *pgStore) EmpSessionStaff(tokenHash string, now time.Time) (Staff, error) {
 	st, err := scanStaff(s.db.QueryRow(`
 		SELECT s.id, s.name, s.phone, s.username, s.active, s.created_at, s.pass_hash,
-			s.work_start, s.work_end, s.salary
+			s.work_start, s.work_end, s.salary, s.self
 		FROM madar.emp_sessions e JOIN madar.staff s ON s.id = e.staff_id
 		WHERE e.token_hash = $1 AND e.expires_at > $2 AND s.active`, tokenHash, now))
 	if errors.Is(err, sql.ErrNoRows) {
@@ -518,4 +520,22 @@ func (s *pgStore) TouchSession(tokenHash string, exp time.Time) error {
 func (s *pgStore) TouchEmpSession(tokenHash string, exp time.Time) error {
 	_, err := s.db.Exec(`UPDATE madar.emp_sessions SET expires_at = $2 WHERE token_hash = $1`, tokenHash, exp)
 	return err
+}
+
+// SelfStaffIDs are the rows that hold the owner's own punches.
+func (s *pgStore) SelfStaffIDs() ([]string, error) {
+	rows, err := s.db.Query(`SELECT id FROM madar.staff WHERE self`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
 }

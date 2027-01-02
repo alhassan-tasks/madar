@@ -285,16 +285,38 @@ func (a *app) handleState(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
 			return
 		}
+		// تسجيلات المالك لنفسه مش جزء من حضور الموظفين.
+		selfIDs := map[string]bool{}
+		if ids, err := a.store.SelfStaffIDs(); err == nil {
+			for _, id := range ids {
+				selfIDs[id] = true
+			}
+		}
 		present := 0
+		kept := make([]Record, 0, len(records))
 		for _, rec := range records {
+			if selfIDs[rec.StaffID] {
+				continue
+			}
+			kept = append(kept, rec)
 			if rec.In != nil {
 				present++
 			}
 		}
+		records = kept
 		monthRecords, err := a.store.RecordsMonth(month)
 		if err != nil {
 			fail(w, http.StatusInternalServerError, "حدثت مشكلة في قاعدة البيانات")
 			return
+		}
+		if len(selfIDs) > 0 {
+			keptMonth := make([]Record, 0, len(monthRecords))
+			for _, rec := range monthRecords {
+				if !selfIDs[rec.StaffID] {
+					keptMonth = append(keptMonth, rec)
+				}
+			}
+			monthRecords = keptMonth
 		}
 		settings, err := a.store.GetSettings()
 		if err != nil {
@@ -1153,7 +1175,7 @@ func (a *app) managerStaff(m Manager) (Staff, bool) {
 	if st, err := a.store.StaffByUsername(u); err == nil {
 		return st, true
 	}
-	st := Staff{ID: newID(), Name: m.Name, Username: u, Active: true, CreatedAt: time.Now()}
+	st := Staff{ID: newID(), Name: m.Name, Username: u, Active: true, Self: true, CreatedAt: time.Now()}
 	if _, err := a.store.CreateStaff(st); err != nil {
 		return Staff{}, false
 	}

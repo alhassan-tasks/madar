@@ -225,7 +225,12 @@ func (s *fileStore) PruneSessions(now time.Time) error {
 func (s *fileStore) ListStaff() ([]Staff, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := append([]Staff{}, s.d.Staff...)
+	out := []Staff{}
+	for _, st := range s.d.Staff {
+		if !st.Self {
+			out = append(out, st)
+		}
+	}
 	sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt.Before(out[j].CreatedAt) })
 	return out, nil
 }
@@ -503,4 +508,16 @@ func (s *fileStore) TouchEmpSession(tokenHash string, exp time.Time) error {
 		}
 	}
 	return errNotFound
+}
+
+func (s *fileStore) SelfStaffIDs() ([]string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	out := []string{}
+	for _, st := range s.d.Staff {
+		if st.Self {
+			out = append(out, st.ID)
+		}
+	}
+	return out, nil
 }
