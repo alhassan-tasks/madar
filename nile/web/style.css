@@ -876,3 +876,10 @@ body:has(#empPunchCard:not([hidden])) #screen-checkin .foot-note{
 .pc-btn.yes{background:linear-gradient(180deg,#ffe08a,#f5b301);color:#1b1400;box-shadow:0 14px 28px -18px #000}
 .pc-btn.no{background:rgba(255,255,255,.08);color:#eefaf5;border:1px solid rgba(255,255,255,.22)}
 .pc-btn:active{transform:scale(.97)}
+
+/* حالة الموظف النهاردة في جدول الحضور */
+.st-tag{display:inline-block;margin-inline-start:6px;font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:20px;vertical-align:middle}
+.st-tag.in{background:rgba(18,168,110,.16);color:#0b6b47}
+.st-tag.late{background:rgba(245,179,1,.2);color:#7a5200}
+.st-tag.out{background:rgba(59,130,246,.16);color:#1d4ed8}
+.st-tag.absent{background:rgba(224,68,45,.16);color:#a8281a}
