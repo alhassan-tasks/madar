@@ -1136,6 +1136,8 @@ document.addEventListener('DOMContentLoaded', () => {
       $('wLon').value = c.longitude.toFixed(6);
       if ($('fenceCoords')) fencePaint(c.latitude, c.longitude, false);
       fenceSyncMap();
+      // ضغطة واحدة: نقرأ موقعك ونحفظه على طول.
+      $('btnSaveSettings').click();
       if (!$('wRadius').value) $('wRadius').value = '150';
       toast('تم قراءة موقعك، اضغط «حفظ موقع الشركة»');
     } catch (er) {
